@@ -1,0 +1,25 @@
+#web app
+streamlit
+
+#web scraping
+requests
+beautifulsoup4
+
+#langchain core
+langchain
+langchain-core
+
+#openAI Integration
+langchain-openai
+openai
+
+#hugginface integration
+langchain-huggingface
+huggingface-hub
+
+#environment variable management
+python-dotenv
+
+#machine learning utilities
+numpy
+scikit-learn

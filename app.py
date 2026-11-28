@@ -1,5 +1,4 @@
 import streamlit as st
-import xxhash
 from langchain_openai import ChatOpenAI
 from langchain_huggingface import HuggingFaceEndpoint, ChatHuggingFace
 from langchain_core.output_parsers import StrOutputParser
@@ -13,8 +12,18 @@ from bs4 import BeautifulSoup
 import os
 
 load_dotenv()
-hf_token = os.getenv("HUGGINGFACEHUB_API_KEY")
 parser = StrOutputParser()
+
+
+def get_secret(key: str, fallback_key: str | None = None) -> str | None:
+    try:
+        if key in st.secrets:
+            return st.secrets[key]
+        if fallback_key and fallback_key in st.secrets:
+            return st.secrets[fallback_key]
+    except Exception:
+        pass
+    return os.getenv(key) or (os.getenv(fallback_key) if fallback_key else None)
 
 
 class Learn(BaseModel):
@@ -34,7 +43,12 @@ class TopicInput(TypedDict):
 
 def scrape_topic(topic: str) -> str:
     url = "https://en.wikipedia.org/wiki/" + topic.replace(" ", "_")
-    response = requests.get(url, timeout=10)
+    headers = {"User-Agent": "AI-Research-Learning-Assistant/1.0"}
+    try:
+        response = requests.get(url, headers=headers, timeout=10)
+        response.raise_for_status()
+    except requests.RequestException:
+        return ""
     soup = BeautifulSoup(response.text, "html.parser")
     paragraphs = soup.find_all("p")
     lines = [p.get_text().strip() for p in paragraphs if p.get_text().strip()]
@@ -57,19 +71,42 @@ project_prompt = "You are an expert educator.\n Suggest 5 project ideas for: \n 
 
 
 st.sidebar.title("Setting")
-model_choice = st.sidebar.selectbox("Select Model", ["OpenAI", "Hugging Face"])
+model_choice = st.sidebar.selectbox("Select Model", ["Hugging Face", "OpenAI"], index=0)
 difficulty_choice = st.sidebar.selectbox("Select Quiz Difficulty", ["Easy", "Medium", "Hard"])
 
+st.sidebar.markdown("---")
+st.sidebar.subheader("API Keys (Optional)")
+user_hf_token = st.sidebar.text_input(
+    "Hugging Face Token",
+    type="password",
+    help="Optional: paste your own Hugging Face token, or leave blank to use the default demo token.",
+)
+user_openai_key = st.sidebar.text_input(
+    "OpenAI API Key",
+    type="password",
+    help="Optional: paste your own OpenAI API key to run OpenAI queries.",
+)
 
 
-openai_model = ChatOpenAI(model='gpt-5.4-nano-2026-03-17')
+def get_model(choice: str):
+    if choice == "OpenAI":
+        api_key = user_openai_key.strip() or get_secret("OPENAI_API_KEY")
+        if not api_key:
+            st.error("OpenAI API key is missing. Paste your key in the sidebar or set OPENAI_API_KEY in secrets.")
+            st.stop()
+        return ChatOpenAI(model="gpt-5.4-nano-2026-03-17", api_key=api_key)
 
-hf_model = ChatHuggingFace(llm=HuggingFaceEndpoint(
-    repo_id='Qwen/Qwen2.5-7B-Instruct',
-    task='text-generation',
-    huggingfacehub_api_token=hf_token
-))
-
+    hf_token = user_hf_token.strip() or get_secret("HUGGINGFACEHUB_API_TOKEN", "HUGGINGFACEHUB_API_KEY")
+    if not hf_token:
+        st.error("Hugging Face token is missing. Paste your token in the sidebar or set HUGGINGFACEHUB_API_TOKEN in secrets.")
+        st.stop()
+    return ChatHuggingFace(
+        llm=HuggingFaceEndpoint(
+            repo_id="Qwen/Qwen2.5-7B-Instruct",
+            task="text-generation",
+            huggingfacehub_api_token=hf_token,
+        )
+    )
 
 
 st.title("Research")
@@ -79,46 +116,35 @@ if st.button("Generate Report"):
     if not topic:
         st.warning("Please enter a topic first")
     else:
+        active_model = get_model(model_choice)
+
         def gen_sec(template, variables, model):
             chain = PromptTemplate.from_template(template) | model | parser
-            chain.get_graph().print_ascii()
             return chain.invoke(variables)
-        
 
-        
-        scraped_text = scrape_topic(topic)                                             
-        
-        summary = gen_sec(summary_prompt,{"topic": topic,"context": scraped_text}, openai_model)  
-        
-        key_concepts_seq = gen_sec(key_concept_prompt,{"topic": summary},openai_model)             
-        
-        roadmap = gen_sec(roadmap_prompt,{"topic": key_concepts_seq}, hf_model)             
+        with st.spinner("Generating research report..."):
+            scraped_text = scrape_topic(topic)
 
+            summary = gen_sec(summary_prompt, {"topic": topic, "context": scraped_text}, active_model)
+            key_concepts_seq = gen_sec(key_concept_prompt, {"topic": summary}, active_model)
+            roadmap = gen_sec(roadmap_prompt, {"topic": key_concepts_seq}, active_model)
 
-        easy_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "5"))  | hf_model | parser
-        
-        medium_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "10")) | hf_model | parser
-        
-        hard_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "15")) | hf_model | parser
+            easy_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "5")) | active_model | parser
+            medium_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "10")) | active_model | parser
+            hard_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "15")) | active_model | parser
 
-        quiz_branch = RunnableBranch(
-            (lambda x: x["difficulty"] == "Hard",   hard_chain),
-            (lambda x: x["difficulty"] == "Medium", medium_chain),
-            easy_chain
-        )
+            quiz_branch = RunnableBranch(
+                (lambda x: x["difficulty"] == "Hard", hard_chain),
+                (lambda x: x["difficulty"] == "Medium", medium_chain),
+                easy_chain,
+            )
+            quiz_question = quiz_branch.invoke({"topic": topic, "difficulty": difficulty_choice})
 
-        quiz_question = quiz_branch.invoke({"topic": topic, "difficulty": difficulty_choice})
-        quiz_branch.get_graph().print_ascii()
-
-       
-        parallel_chain = RunnableParallel(
-            flashcards = PromptTemplate.from_template(flashcard_prompt) | openai_model | parser,
-            projects = PromptTemplate.from_template(project_prompt) | hf_model | parser,
-        )
-
-        parallel_chain.get_graph().print_ascii()
-        
-        parallel_results = parallel_chain.invoke({"topic": topic})
+            parallel_chain = RunnableParallel(
+                flashcards=PromptTemplate.from_template(flashcard_prompt) | active_model | parser,
+                projects=PromptTemplate.from_template(project_prompt) | active_model | parser,
+            )
+            parallel_results = parallel_chain.invoke({"topic": topic})
         
 
         with st.expander("Summary"):
