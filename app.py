@@ -77,11 +77,6 @@ difficulty_choice = st.sidebar.selectbox("Select Quiz Difficulty", ["Easy", "Med
 
 st.sidebar.markdown("---")
 st.sidebar.subheader("API Keys (Optional)")
-user_gemini_key = st.sidebar.text_input(
-    "Google Gemini API Key",
-    type="password",
-    help="Optional: paste your own Gemini API key from aistudio.google.com, or leave blank to use the configured secret.",
-)
 user_hf_token = st.sidebar.text_input(
     "Hugging Face Token",
     type="password",
@@ -96,9 +91,9 @@ user_openai_key = st.sidebar.text_input(
 
 def get_model(choice: str):
     if choice == "Google Gemini":
-        gemini_key = user_gemini_key.strip() or get_secret("GOOGLE_API_KEY", "GEMINI_API_KEY")
+        gemini_key = get_secret("GOOGLE_API_KEY", "GEMINI_API_KEY")
         if not gemini_key:
-            st.error("Google Gemini API key is missing. Paste your key in the sidebar or set GOOGLE_API_KEY in secrets.")
+            st.error("Google Gemini API key is not configured. Set GOOGLE_API_KEY in Streamlit Secrets.")
             st.stop()
         return ChatGoogleGenerativeAI(model="gemini-3.8-flash", google_api_key=gemini_key)
 
