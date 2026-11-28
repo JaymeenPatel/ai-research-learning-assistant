@@ -100,7 +100,7 @@ def get_model(choice: str):
         if not api_key:
             st.error("Groq API key is missing. Set GROQ_API_KEY in Streamlit Secrets.")
             st.stop()
-        return ChatGroq(model="llama-3.1-8b-instant", api_key=api_key)
+        return ChatGroq(model="openai/gpt-oss-20b", api_key=api_key)
 
     if choice == "Google Gemini":
         gemini_key = get_secret("GOOGLE_API_KEY", "GEMINI_API_KEY")
