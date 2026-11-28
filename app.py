@@ -131,12 +131,9 @@ if st.button("Generate Report"):
             return chain.invoke(variables)
 
         try:
-            with st.spinner("Generating research report..."):
+            with st.status("Generating research report...", expanded=True) as status:
+                st.write("Fetching topic reference...")
                 scraped_text = scrape_topic(topic)
-
-                summary = gen_sec(summary_prompt, {"topic": topic, "context": scraped_text}, active_model)
-                key_concepts_seq = gen_sec(key_concept_prompt, {"topic": summary}, active_model)
-                roadmap = gen_sec(roadmap_prompt, {"topic": key_concepts_seq}, active_model)
 
                 easy_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "5")) | active_model | parser
                 medium_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "10")) | active_model | parser
@@ -147,13 +144,31 @@ if st.button("Generate Report"):
                     (lambda x: x["difficulty"] == "Medium", medium_chain),
                     easy_chain,
                 )
-                quiz_question = quiz_branch.invoke({"topic": topic, "difficulty": difficulty_choice})
 
-                parallel_chain = RunnableParallel(
+                st.write("Generating summary, quiz, flashcards, and project ideas in parallel...")
+                wave1_chain = RunnableParallel(
+                    summary=PromptTemplate.from_template(summary_prompt) | active_model | parser,
+                    quiz=quiz_branch,
                     flashcards=PromptTemplate.from_template(flashcard_prompt) | active_model | parser,
                     projects=PromptTemplate.from_template(project_prompt) | active_model | parser,
                 )
-                parallel_results = parallel_chain.invoke({"topic": topic})
+                wave1_results = wave1_chain.invoke(
+                    {"topic": topic, "context": scraped_text, "difficulty": difficulty_choice}
+                )
+                summary = wave1_results["summary"]
+                quiz_question = wave1_results["quiz"]
+
+                st.write("Extracting key concepts...")
+                key_concepts_seq = gen_sec(key_concept_prompt, {"topic": summary}, active_model)
+
+                st.write("Building learning roadmap...")
+                roadmap = gen_sec(roadmap_prompt, {"topic": key_concepts_seq}, active_model)
+
+                parallel_results = {
+                    "flashcards": wave1_results["flashcards"],
+                    "projects": wave1_results["projects"],
+                }
+                status.update(label="Report generated!", state="complete", expanded=False)
         except Exception as exc:
             err_msg = str(exc)
             if "402" in err_msg or "Payment Required" in err_msg:
