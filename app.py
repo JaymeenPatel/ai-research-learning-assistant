@@ -1,4 +1,5 @@
 import streamlit as st
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_openai import ChatOpenAI
 from langchain_huggingface import HuggingFaceEndpoint, ChatHuggingFace
 from langchain_core.output_parsers import StrOutputParser
@@ -71,11 +72,16 @@ project_prompt = "You are an expert educator.\n Suggest 5 project ideas for: \n 
 
 
 st.sidebar.title("Setting")
-model_choice = st.sidebar.selectbox("Select Model", ["Hugging Face", "OpenAI"], index=0)
+model_choice = st.sidebar.selectbox("Select Model", ["Google Gemini", "Hugging Face", "OpenAI"], index=0)
 difficulty_choice = st.sidebar.selectbox("Select Quiz Difficulty", ["Easy", "Medium", "Hard"])
 
 st.sidebar.markdown("---")
 st.sidebar.subheader("API Keys (Optional)")
+user_gemini_key = st.sidebar.text_input(
+    "Google Gemini API Key",
+    type="password",
+    help="Optional: paste your own Gemini API key from aistudio.google.com, or leave blank to use the configured secret.",
+)
 user_hf_token = st.sidebar.text_input(
     "Hugging Face Token",
     type="password",
@@ -89,6 +95,13 @@ user_openai_key = st.sidebar.text_input(
 
 
 def get_model(choice: str):
+    if choice == "Google Gemini":
+        gemini_key = user_gemini_key.strip() or get_secret("GOOGLE_API_KEY", "GEMINI_API_KEY")
+        if not gemini_key:
+            st.error("Google Gemini API key is missing. Paste your key in the sidebar or set GOOGLE_API_KEY in secrets.")
+            st.stop()
+        return ChatGoogleGenerativeAI(model="gemini-2.5-flash", google_api_key=gemini_key)
+
     if choice == "OpenAI":
         api_key = user_openai_key.strip() or get_secret("OPENAI_API_KEY")
         if not api_key:

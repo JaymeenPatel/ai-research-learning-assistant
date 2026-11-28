@@ -9,6 +9,9 @@ beautifulsoup4
 langchain
 langchain-core
 
+#google gemini integration
+langchain-google-genai
+
 #openAI Integration
 langchain-openai
 openai
