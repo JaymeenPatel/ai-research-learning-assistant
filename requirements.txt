@@ -12,6 +12,9 @@ langchain-core
 #google gemini integration
 langchain-google-genai
 
+#groq integration
+langchain-groq
+
 #openAI Integration
 langchain-openai
 openai
