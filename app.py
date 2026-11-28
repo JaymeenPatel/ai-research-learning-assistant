@@ -1,5 +1,6 @@
 import streamlit as st
 from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_groq import ChatGroq
 from langchain_openai import ChatOpenAI
 from langchain_huggingface import HuggingFaceEndpoint, ChatHuggingFace
 from langchain_core.output_parsers import StrOutputParser
@@ -72,7 +73,11 @@ project_prompt = "You are an expert educator.\n Suggest 5 project ideas for: \n 
 
 
 st.sidebar.title("Setting")
-model_choice = st.sidebar.selectbox("Select Model", ["Google Gemini", "Hugging Face", "OpenAI"], index=0)
+model_choice = st.sidebar.selectbox(
+    "Select Model",
+    ["Groq (Free)", "Google Gemini", "Hugging Face", "OpenAI"],
+    index=0,
+)
 difficulty_choice = st.sidebar.selectbox("Select Quiz Difficulty", ["Easy", "Medium", "Hard"])
 
 st.sidebar.markdown("---")
@@ -80,16 +85,23 @@ st.sidebar.subheader("API Keys (Optional)")
 user_hf_token = st.sidebar.text_input(
     "Hugging Face Token",
     type="password",
-    help="Optional: paste your own Hugging Face token, or leave blank to use the default demo token.",
+    help="Optional: paste your own Hugging Face token.",
 )
 user_openai_key = st.sidebar.text_input(
     "OpenAI API Key",
     type="password",
-    help="Optional: paste your own OpenAI API key to run OpenAI queries.",
+    help="Optional: paste your own OpenAI API key.",
 )
 
 
 def get_model(choice: str):
+    if choice == "Groq (Free)":
+        api_key = get_secret("GROQ_API_KEY")
+        if not api_key:
+            st.error("Groq API key is missing. Set GROQ_API_KEY in Streamlit Secrets.")
+            st.stop()
+        return ChatGroq(model="llama-3.1-8b-instant", api_key=api_key)
+
     if choice == "Google Gemini":
         gemini_key = get_secret("GOOGLE_API_KEY", "GEMINI_API_KEY")
         if not gemini_key:
@@ -171,15 +183,19 @@ if st.button("Generate Report"):
                 status.update(label="Report generated!", state="complete", expanded=False)
         except Exception as exc:
             err_msg = str(exc)
-            if "402" in err_msg or "Payment Required" in err_msg:
+            if "RESOURCE_EXHAUSTED" in err_msg or "429" in err_msg:
                 st.error(
-                    "Hugging Face free inference credits are exhausted for the configured token. "
-                    "Please paste your own Hugging Face token or OpenAI API key in the sidebar."
+                    "API quota exhausted for the selected model. "
+                    "Try switching to **Groq (Free)** in the sidebar — it has generous free limits."
+                )
+            elif "402" in err_msg or "Payment Required" in err_msg:
+                st.error(
+                    "Free inference credits are exhausted. "
+                    "Try switching to **Groq (Free)** in the sidebar."
                 )
             else:
                 st.error(f"Failed to generate report: {err_msg}")
             st.stop()
-        
 
         with st.expander("Summary"):
             st.write(summary)
