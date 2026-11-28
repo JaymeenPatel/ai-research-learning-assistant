@@ -102,7 +102,7 @@ def get_model(choice: str):
         st.stop()
     return ChatHuggingFace(
         llm=HuggingFaceEndpoint(
-            repo_id="Qwen/Qwen2.5-7B-Instruct",
+            repo_id="Qwen/Qwen3.5-9B",
             task="text-generation",
             huggingfacehub_api_token=hf_token,
         )
@@ -122,29 +122,40 @@ if st.button("Generate Report"):
             chain = PromptTemplate.from_template(template) | model | parser
             return chain.invoke(variables)
 
-        with st.spinner("Generating research report..."):
-            scraped_text = scrape_topic(topic)
+        try:
+            with st.spinner("Generating research report..."):
+                scraped_text = scrape_topic(topic)
 
-            summary = gen_sec(summary_prompt, {"topic": topic, "context": scraped_text}, active_model)
-            key_concepts_seq = gen_sec(key_concept_prompt, {"topic": summary}, active_model)
-            roadmap = gen_sec(roadmap_prompt, {"topic": key_concepts_seq}, active_model)
+                summary = gen_sec(summary_prompt, {"topic": topic, "context": scraped_text}, active_model)
+                key_concepts_seq = gen_sec(key_concept_prompt, {"topic": summary}, active_model)
+                roadmap = gen_sec(roadmap_prompt, {"topic": key_concepts_seq}, active_model)
 
-            easy_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "5")) | active_model | parser
-            medium_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "10")) | active_model | parser
-            hard_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "15")) | active_model | parser
+                easy_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "5")) | active_model | parser
+                medium_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "10")) | active_model | parser
+                hard_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "15")) | active_model | parser
 
-            quiz_branch = RunnableBranch(
-                (lambda x: x["difficulty"] == "Hard", hard_chain),
-                (lambda x: x["difficulty"] == "Medium", medium_chain),
-                easy_chain,
-            )
-            quiz_question = quiz_branch.invoke({"topic": topic, "difficulty": difficulty_choice})
+                quiz_branch = RunnableBranch(
+                    (lambda x: x["difficulty"] == "Hard", hard_chain),
+                    (lambda x: x["difficulty"] == "Medium", medium_chain),
+                    easy_chain,
+                )
+                quiz_question = quiz_branch.invoke({"topic": topic, "difficulty": difficulty_choice})
 
-            parallel_chain = RunnableParallel(
-                flashcards=PromptTemplate.from_template(flashcard_prompt) | active_model | parser,
-                projects=PromptTemplate.from_template(project_prompt) | active_model | parser,
-            )
-            parallel_results = parallel_chain.invoke({"topic": topic})
+                parallel_chain = RunnableParallel(
+                    flashcards=PromptTemplate.from_template(flashcard_prompt) | active_model | parser,
+                    projects=PromptTemplate.from_template(project_prompt) | active_model | parser,
+                )
+                parallel_results = parallel_chain.invoke({"topic": topic})
+        except Exception as exc:
+            err_msg = str(exc)
+            if "402" in err_msg or "Payment Required" in err_msg:
+                st.error(
+                    "Hugging Face free inference credits are exhausted for the configured token. "
+                    "Please paste your own Hugging Face token or OpenAI API key in the sidebar."
+                )
+            else:
+                st.error(f"Failed to generate report: {err_msg}")
+            st.stop()
         
 
         with st.expander("Summary"):
