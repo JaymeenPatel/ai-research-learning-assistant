@@ -100,7 +100,7 @@ def get_model(choice: str):
         if not gemini_key:
             st.error("Google Gemini API key is missing. Paste your key in the sidebar or set GOOGLE_API_KEY in secrets.")
             st.stop()
-        return ChatGoogleGenerativeAI(model="gemini-2.5-flash", google_api_key=gemini_key)
+        return ChatGoogleGenerativeAI(model="gemini-3.8-flash", google_api_key=gemini_key)
 
     if choice == "OpenAI":
         api_key = user_openai_key.strip() or get_secret("OPENAI_API_KEY")
