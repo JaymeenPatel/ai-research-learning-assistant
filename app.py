@@ -78,13 +78,27 @@ st.markdown(
         transform: perspective(600px) translateY(-2px) scale(1.01);
         box-shadow: 0 12px 26px rgba(6, 182, 212, 0.42);
     }
-    /* Chat bubble polish */
+    /* 3D Animated Chat Bubbles */
     [data-testid="stChatMessage"] {
-        background: rgba(17, 24, 39, 0.75);
-        border: 1px solid rgba(55, 65, 81, 0.7);
+        background: rgba(17, 24, 39, 0.78);
+        border: 1px solid rgba(16, 185, 129, 0.28);
         border-radius: 14px;
         padding: 0.85rem 1.1rem;
         margin-bottom: 0.65rem;
+        transform-style: preserve-3d;
+        transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+    [data-testid="stChatMessage"]:hover {
+        transform: perspective(900px) translateZ(8px) rotateX(1.5deg);
+        border-color: rgba(34, 211, 238, 0.6);
+        box-shadow: 0 12px 26px rgba(16, 185, 129, 0.2);
+    }
+    /* 3D Tab Hover Lift */
+    button[data-baseweb="tab"] {
+        transition: transform 0.25s ease, color 0.25s ease;
+    }
+    button[data-baseweb="tab"]:hover {
+        transform: perspective(500px) translateY(-2px) translateZ(6px);
     }
     </style>
     """,
@@ -336,6 +350,137 @@ def render_report(report: dict, key_prefix: str = "active") -> None:
         est_minutes = max(1, round(total_words / 180))
         st.caption(f"Total generated study material: **{total_words} words** (~{est_minutes} min read).")
 
+        st.subheader("🌌 3D Interactive Knowledge Galaxy")
+        st.caption("Drag or move your cursor to explore the 6 generated study modules orbiting in 3D.")
+        components.html(
+            f"""
+            <!DOCTYPE html>
+            <html>
+            <head>
+              <style>
+                body {{ margin: 0; overflow: hidden; background: transparent; font-family: sans-serif; }}
+                #galaxy-wrap {{
+                  position: relative;
+                  width: 100%;
+                  height: 300px;
+                  border-radius: 16px;
+                  overflow: hidden;
+                  background: radial-gradient(circle at center, #064e3b 0%, #0b0f19 75%);
+                  border: 1px solid rgba(16, 185, 129, 0.35);
+                }}
+                #galaxy-canvas {{ width: 100%; height: 100%; display: block; }}
+                .legend {{
+                  position: absolute;
+                  bottom: 10px;
+                  left: 14px;
+                  right: 14px;
+                  display: flex;
+                  flex-wrap: wrap;
+                  gap: 10px;
+                  font-size: 12px;
+                  color: #e2e8f0;
+                  pointer-events: none;
+                }}
+                .leg-item {{
+                  background: rgba(11, 15, 25, 0.72);
+                  padding: 3px 9px;
+                  border-radius: 999px;
+                  border: 1px solid rgba(255,255,255,0.12);
+                }}
+              </style>
+            </head>
+            <body>
+              <div id="galaxy-wrap">
+                <canvas id="galaxy-canvas"></canvas>
+                <div class="legend">
+                  <span class="leg-item">🟢 Summary ({word_counts["Summary"]}w)</span>
+                  <span class="leg-item">🔵 Concepts ({word_counts["Key Concepts"]}w)</span>
+                  <span class="leg-item">🟣 Flashcards ({word_counts["Flashcards"]}w)</span>
+                  <span class="leg-item">🟡 Quiz ({word_counts["Quiz"]}w)</span>
+                  <span class="leg-item">🟠 Roadmap ({word_counts["Roadmap"]}w)</span>
+                  <span class="leg-item">🩷 Projects ({word_counts["Project Ideas"]}w)</span>
+                </div>
+              </div>
+              <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+              <script>
+                (function () {{
+                  if (typeof THREE === "undefined") return;
+                  const wrap = document.getElementById("galaxy-wrap");
+                  const canvas = document.getElementById("galaxy-canvas");
+                  const w = wrap.clientWidth || 760;
+                  const h = wrap.clientHeight || 300;
+                  const scene = new THREE.Scene();
+                  const camera = new THREE.PerspectiveCamera(50, w / h, 0.1, 100);
+                  camera.position.set(0, 2.2, 6.2);
+                  camera.lookAt(0, 0, 0);
+
+                  const renderer = new THREE.WebGLRenderer({{ canvas: canvas, alpha: true, antialias: true }});
+                  renderer.setSize(w, h);
+                  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+                  // Central core
+                  const core = new THREE.Mesh(
+                    new THREE.IcosahedronGeometry(0.65, 1),
+                    new THREE.MeshBasicMaterial({{ color: 0x10b981, wireframe: true }})
+                  );
+                  scene.add(core);
+
+                  const specs = [
+                    {{ r: 1.5, speed: 0.015, color: 0x10b981, size: 0.22 }},
+                    {{ r: 2.0, speed: 0.012, color: 0x22d3ee, size: 0.20 }},
+                    {{ r: 2.5, speed: 0.010, color: 0xa78bfa, size: 0.18 }},
+                    {{ r: 3.0, speed: 0.008, color: 0xfbbf24, size: 0.20 }},
+                    {{ r: 3.5, speed: 0.006, color: 0xfb923c, size: 0.18 }},
+                    {{ r: 4.0, speed: 0.005, color: 0xf472b6, size: 0.19 }},
+                  ];
+
+                  const planets = specs.map((s, idx) => {{
+                    const ring = new THREE.Mesh(
+                      new THREE.RingGeometry(s.r - 0.01, s.r + 0.01, 64),
+                      new THREE.MeshBasicMaterial({{ color: s.color, side: THREE.DoubleSide, transparent: true, opacity: 0.25 }})
+                    );
+                    ring.rotation.x = Math.PI / 2;
+                    scene.add(ring);
+
+                    const mesh = new THREE.Mesh(
+                      new THREE.SphereGeometry(s.size, 16, 16),
+                      new THREE.MeshBasicMaterial({{ color: s.color, wireframe: true }})
+                    );
+                    scene.add(mesh);
+                    return {{ mesh, r: s.r, speed: s.speed, angle: idx * 1.1 }};
+                  }});
+
+                  let mx = 0, my = 0;
+                  wrap.addEventListener("mousemove", (e) => {{
+                    const rect = wrap.getBoundingClientRect();
+                    mx = ((e.clientX - rect.left) / rect.width - 0.5) * 2.5;
+                    my = ((e.clientY - rect.top) / rect.height - 0.5) * 1.5;
+                  }});
+
+                  function animate() {{
+                    requestAnimationFrame(animate);
+                    core.rotation.y += 0.01;
+                    core.rotation.x += 0.006;
+                    planets.forEach((p) => {{
+                      p.angle += p.speed;
+                      p.mesh.position.x = Math.cos(p.angle) * p.r;
+                      p.mesh.position.z = Math.sin(p.angle) * p.r;
+                      p.mesh.rotation.y += 0.02;
+                    }});
+                    camera.position.x += (mx - camera.position.x) * 0.05;
+                    camera.position.y += (2.2 - my - camera.position.y) * 0.05;
+                    camera.lookAt(0, 0, 0);
+                    renderer.render(scene, camera);
+                  }}
+                  animate();
+                }})();
+              </script>
+            </body>
+            </html>
+            """,
+            height=310,
+        )
+
     st.download_button(
         label="⬇️ Download Full Report (.md)",
         data=build_markdown_export(report),
@@ -509,7 +654,27 @@ components.html(
           ring2.rotation.y = Math.PI / 3;
           group.add(ring2);
 
+          // Orbiting 3D neural satellite nodes
+          const satGroup = new THREE.Group();
+          const satGeo = new THREE.SphereGeometry(0.08, 12, 12);
+          const satMat = new THREE.MeshBasicMaterial({ color: 0x6ee7b7 });
+          for (let i = 0; i < 6; i++) {
+            const sat = new THREE.Mesh(satGeo, satMat);
+            const angle = (i / 6) * Math.PI * 2;
+            sat.position.set(Math.cos(angle) * 1.85, Math.sin(angle) * 0.6, Math.sin(angle) * 1.85);
+            satGroup.add(sat);
+          }
+          group.add(satGroup);
+
           scene.add(group);
+
+          // Animated 3D wave grid floor
+          const gridGeo = new THREE.PlaneGeometry(16, 8, 24, 12);
+          const gridMat = new THREE.MeshBasicMaterial({ color: 0x10b981, wireframe: true, transparent: true, opacity: 0.14 });
+          const gridMesh = new THREE.Mesh(gridGeo, gridMat);
+          gridMesh.rotation.x = -Math.PI / 2.3;
+          gridMesh.position.y = -1.75;
+          scene.add(gridMesh);
 
           const particleCount = 150;
           const posArray = new Float32Array(particleCount * 3);
@@ -538,15 +703,28 @@ components.html(
             renderer.setSize(w, h);
           });
 
+          let tick = 0;
           function animate() {
             requestAnimationFrame(animate);
+            tick += 0.03;
             icoMesh.rotation.x += 0.005;
             icoMesh.rotation.y += 0.008;
             coreMesh.rotation.x -= 0.01;
             coreMesh.rotation.y -= 0.008;
             ring1.rotation.z += 0.006;
             ring2.rotation.z -= 0.005;
+            satGroup.rotation.y += 0.012;
+            satGroup.rotation.x += 0.004;
             particles.rotation.y += 0.0012;
+
+            // Animate 3D wave grid vertices
+            const pos = gridGeo.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+              const x = pos.getX(i);
+              const y = pos.getY(i);
+              pos.setZ(i, Math.sin(x * 0.6 + tick) * 0.18 + Math.cos(y * 0.6 + tick) * 0.18);
+            }
+            pos.needsUpdate = true;
 
             group.rotation.y += (mouseX - group.rotation.y) * 0.05;
             group.rotation.x += (mouseY - group.rotation.x) * 0.05;
