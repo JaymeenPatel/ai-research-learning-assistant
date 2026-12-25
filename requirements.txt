@@ -1,5 +1,6 @@
 #web app
-streamlit
+streamlit>=1.52
+markdown-it-py>=3.0
 
 #document parsing
 pypdf
