@@ -5,6 +5,7 @@ from typing import TypedDict
 
 import requests
 import streamlit as st
+import streamlit.components.v1 as components
 from bs4 import BeautifulSoup
 from dotenv import load_dotenv
 from langchain_core.output_parsers import StrOutputParser
@@ -27,62 +28,57 @@ st.set_page_config(
 load_dotenv()
 parser = StrOutputParser()
 
-# Custom CSS for modern graphical UI
+# Custom CSS for 3D animated glassmorphism UI
 st.markdown(
     """
     <style>
-    .hero-banner {
-        background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 50%, #EC4899 100%);
-        padding: 2rem 2.2rem;
-        border-radius: 16px;
-        color: white;
-        margin-bottom: 1.5rem;
-        box-shadow: 0 10px 25px rgba(79, 70, 229, 0.25);
+    @keyframes floatSlow {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-5px); }
     }
-    .hero-banner h1 {
-        margin: 0 0 0.4rem 0;
-        font-size: 2.1rem;
-        font-weight: 800;
-        color: white;
-    }
-    .hero-banner p {
-        margin: 0;
-        font-size: 1.02rem;
-        opacity: 0.92;
-        color: #F3F4F6;
-    }
-    .badge-row {
-        margin-top: 0.9rem;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-    }
-    .badge {
-        background: rgba(255, 255, 255, 0.18);
-        backdrop-filter: blur(6px);
-        padding: 0.28rem 0.75rem;
-        border-radius: 999px;
-        font-size: 0.82rem;
-        font-weight: 600;
-        color: white;
+    @keyframes glowPulse {
+        0%, 100% { box-shadow: 0 8px 24px rgba(124, 58, 237, 0.22); }
+        50% { box-shadow: 0 12px 32px rgba(236, 72, 153, 0.35); }
     }
     .metric-card {
-        background: rgba(124, 58, 237, 0.08);
-        border: 1px solid rgba(124, 58, 237, 0.22);
-        border-radius: 12px;
-        padding: 0.9rem 1rem;
+        background: linear-gradient(145deg, rgba(79, 70, 229, 0.14), rgba(236, 72, 153, 0.10));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(139, 92, 246, 0.35);
+        border-radius: 14px;
+        padding: 1rem 1rem;
         text-align: center;
+        transform-style: preserve-3d;
+        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+        animation: glowPulse 4s ease-in-out infinite;
+    }
+    .metric-card:hover {
+        transform: perspective(900px) rotateX(6deg) rotateY(-4deg) translateY(-6px) scale(1.02);
+        border-color: rgba(236, 72, 153, 0.7);
+        box-shadow: 0 18px 36px rgba(124, 58, 237, 0.35);
     }
     .metric-label {
-        font-size: 0.78rem;
+        font-size: 0.75rem;
         text-transform: uppercase;
-        letter-spacing: 0.05em;
-        opacity: 0.75;
-        margin-bottom: 0.2rem;
+        letter-spacing: 0.08em;
+        opacity: 0.8;
+        margin-bottom: 0.25rem;
     }
     .metric-value {
-        font-size: 1.15rem;
+        font-size: 1.12rem;
         font-weight: 700;
+    }
+    div.stButton > button[kind="primary"] {
+        background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 50%, #EC4899 100%);
+        border: none;
+        border-radius: 12px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        transition: transform 0.25s ease, box-shadow 0.25s ease;
+        box-shadow: 0 8px 20px rgba(124, 58, 237, 0.35);
+    }
+    div.stButton > button[kind="primary"]:hover {
+        transform: perspective(600px) translateY(-3px) scale(1.01);
+        box-shadow: 0 14px 28px rgba(236, 72, 153, 0.45);
     }
     </style>
     """,
@@ -343,21 +339,201 @@ def render_report(report: dict, key_prefix: str = "active") -> None:
     )
 
 
-# Hero Banner
-st.markdown(
+# Interactive 3D Three.js Hero Banner
+components.html(
     """
-    <div class="hero-banner">
-        <h1>🎓 AI Research & Learning Assistant</h1>
-        <p>Turn any topic, PDF, or document into structured summaries, flashcards, quizzes, roadmaps, and project ideas.</p>
-        <div class="badge-row">
-            <span class="badge">📄 PDF & File Summarizer</span>
-            <span class="badge">⚡ Parallel AI Generation</span>
-            <span class="badge">💬 Follow-up Q&amp;A Chat</span>
-            <span class="badge">🕒 Recent Chats History</span>
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+          overflow: hidden;
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+          background: transparent;
+        }
+        .hero-wrap {
+          position: relative;
+          width: 100%;
+          height: 250px;
+          border-radius: 18px;
+          overflow: hidden;
+          background: radial-gradient(circle at 20% 20%, #312e81 0%, #1e1b4b 45%, #0f172a 100%);
+          border: 1px solid rgba(167, 139, 250, 0.35);
+          box-shadow: 0 16px 40px rgba(15, 23, 42, 0.45);
+        }
+        #three-canvas {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          display: block;
+        }
+        .hero-overlay {
+          position: relative;
+          z-index: 2;
+          height: 100%;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          padding: 2rem 2.4rem;
+          background: linear-gradient(90deg, rgba(15, 23, 42, 0.82) 0%, rgba(15, 23, 42, 0.45) 55%, rgba(15, 23, 42, 0.1) 100%);
+          color: #ffffff;
+          pointer-events: none;
+        }
+        .hero-title {
+          font-size: 2.1rem;
+          font-weight: 800;
+          letter-spacing: -0.02em;
+          background: linear-gradient(90deg, #ffffff 0%, #c4b5fd 55%, #f472b6 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          margin-bottom: 0.45rem;
+        }
+        .hero-sub {
+          font-size: 1.02rem;
+          color: #e2e8f0;
+          max-width: 650px;
+          line-height: 1.45;
+        }
+        .badges {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0.5rem;
+          margin-top: 1rem;
+        }
+        .badge {
+          background: rgba(139, 92, 246, 0.24);
+          border: 1px solid rgba(196, 181, 253, 0.4);
+          backdrop-filter: blur(8px);
+          padding: 0.3rem 0.8rem;
+          border-radius: 999px;
+          font-size: 0.8rem;
+          font-weight: 600;
+          color: #f8fafc;
+        }
+      </style>
+    </head>
+    <body>
+      <div class="hero-wrap" id="hero-wrap">
+        <canvas id="three-canvas"></canvas>
+        <div class="hero-overlay">
+          <div class="hero-title">🎓 AI Research &amp; Learning Assistant</div>
+          <div class="hero-sub">
+            Interactive 3D Knowledge Studio — turn any topic, PDF, or document into summaries, flashcards, quizzes, roadmaps, and project ideas.
+          </div>
+          <div class="badges">
+            <span class="badge">✨ Interactive 3D Canvas</span>
+            <span class="badge">📄 PDF &amp; File Summarizer</span>
+            <span class="badge">💬 Follow-up Q&amp;A</span>
+            <span class="badge">🕒 Recent Chats</span>
+          </div>
         </div>
-    </div>
+      </div>
+
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+      <script>
+        (function () {
+          if (typeof THREE === "undefined") return;
+          const container = document.getElementById("hero-wrap");
+          const canvas = document.getElementById("three-canvas");
+          const width = container.clientWidth || 900;
+          const height = container.clientHeight || 250;
+
+          const scene = new THREE.Scene();
+          const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 100);
+          camera.position.z = 5.5;
+
+          const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+          renderer.setSize(width, height);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+          // Central 3D wireframe icosahedron + glowing inner core
+          const group = new THREE.Group();
+          group.position.x = 2.1;
+
+          const icoGeo = new THREE.IcosahedronGeometry(1.35, 1);
+          const icoMat = new THREE.MeshBasicMaterial({
+            color: 0xa78bfa,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.75,
+          });
+          const icoMesh = new THREE.Mesh(icoGeo, icoMat);
+          group.add(icoMesh);
+
+          const coreGeo = new THREE.OctahedronGeometry(0.68, 0);
+          const coreMat = new THREE.MeshBasicMaterial({
+            color: 0xf472b6,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.9,
+          });
+          const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+          group.add(coreMesh);
+
+          // Orbital rings
+          const ringGeo = new THREE.TorusGeometry(1.9, 0.02, 16, 100);
+          const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 });
+          const ring1 = new THREE.Mesh(ringGeo, ringMat);
+          ring1.rotation.x = Math.PI / 3;
+          group.add(ring1);
+
+          const ring2 = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.45 }));
+          ring2.rotation.y = Math.PI / 3;
+          group.add(ring2);
+
+          scene.add(group);
+
+          // Floating 3D particles
+          const particleCount = 160;
+          const posArray = new Float32Array(particleCount * 3);
+          for (let i = 0; i < particleCount * 3; i++) {
+            posArray[i] = (Math.random() - 0.5) * 12;
+          }
+          const partGeo = new THREE.BufferGeometry();
+          partGeo.setAttribute("position", new THREE.BufferAttribute(posArray, 3));
+          const partMat = new THREE.PointsMaterial({ size: 0.045, color: 0xe0e7ff, transparent: true, opacity: 0.75 });
+          const particles = new THREE.Points(partGeo, partMat);
+          scene.add(particles);
+
+          let mouseX = 0, mouseY = 0;
+          container.addEventListener("mousemove", (e) => {
+            const rect = container.getBoundingClientRect();
+            mouseX = ((e.clientX - rect.left) / rect.width - 0.5) * 0.8;
+            mouseY = ((e.clientY - rect.top) / rect.height - 0.5) * 0.8;
+          });
+
+          window.addEventListener("resize", () => {
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            if (!w || !h) return;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+          });
+
+          function animate() {
+            requestAnimationFrame(animate);
+            icoMesh.rotation.x += 0.005;
+            icoMesh.rotation.y += 0.008;
+            coreMesh.rotation.x -= 0.01;
+            coreMesh.rotation.y -= 0.008;
+            ring1.rotation.z += 0.006;
+            ring2.rotation.z -= 0.005;
+            particles.rotation.y += 0.0012;
+
+            group.rotation.y += (mouseX - group.rotation.y) * 0.05;
+            group.rotation.x += (mouseY - group.rotation.x) * 0.05;
+            renderer.render(scene, camera);
+          }
+          animate();
+        })();
+      </script>
+    </body>
+    </html>
     """,
-    unsafe_allow_html=True,
+    height=262,
 )
 
 studio_tab, history_tab = st.tabs(["🚀 Research Studio", f"🕒 Recent Chats ({len(st.session_state.history)})"])
