@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 126" fill="none" stroke="#202c28" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <g transform="translate(89 62) rotate(45)">
-    <path d="M-25-62H21M-17-53H22M-8-44H11M-18-18H14M-23-9H21M-24 1H23M-24 11H21M-18 21H16M-15 47H12M-21 56H20M-22 65H22"/>
+    <path class="paper-line" d="M-25-62H21M-17-53H22M-8-44H11M-18-18H14M-23-9H21M-24 1H23M-24 11H21M-18 21H16M-15 47H12M-21 56H20M-22 65H22"/>
     <path fill="#65c7a5" d="M-30-70C-28-25 21-32 20 0C21 31-31 22-30 70Q-24 75-18 70C-19 33 31 44 31 0C30-44-18-33-19-70Z"/>
     <path fill="#fffdf3" d="M19-70C19-34-31-44-30 0C-29 44 20 35 19 70Q25 74 31 70C31 25-19 31-19 0C-20-32 29-25 30-70Z"/>
     <path fill="#65c7a5" d="M-23 45C-9 25 22 27 20-2L31-2Q34 26 4 38L-17 47Z" stroke="none"/>
     <path d="M-23 45C-9 25 22 27 20-2M31-2Q34 26 4 38Q-6 42-11 49"/>
     <path d="M-25-11l6 4m-7 1 6 4m-6 1 6 4m-6 1 6 4m10-38v7m4-8v7m9 55 5 5m-1-7 4 5m0-7 4 5m-1-8 4 5m5-77 5-2m-6-2 6-3" stroke-width="1.4"/>
   </g>
-  <path d="M47 29l-7-6M59 25l-4-13M65 26l3-8M132 91l11 3M128 101l7 8"/>
+  <path class="paper-line" d="M47 29l-7-6M59 25l-4-13M65 26l3-8M132 91l11 3M128 101l7 8"/>
   <path fill="#fffdf3" d="M39 42Q41 51 48 52Q40 54 39 62Q38 54 30 53Q38 51 39 42Z" stroke-width="2"/>
 </svg>

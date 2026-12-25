@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 126" fill="none" stroke="#202d31" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <ellipse cx="88" cy="106" rx="63" ry="11" stroke-dasharray="93 6 42 18"/>
+  <ellipse class="paper-line" cx="88" cy="106" rx="63" ry="11" stroke-dasharray="93 6 42 18"/>
   <ellipse cx="87" cy="106" rx="41" ry="6" fill="#c0eff7"/>
   <path fill="#6fbded" d="M90 8C81 42 49 52 56 79C64 117 131 111 121 68C117 52 100 33 90 8Z"/>
   <path d="M67 76Q64 62 81 46" stroke="white" stroke-width="6"/>
-  <path d="M94 94l17-14M100 95l12-10M106 95l5-4M28 49L16 42M35 36l-6-11M51 28l-2-14M143 77l11-9M148 84l14-3" stroke-width="2"/>
+  <path class="paper-line" d="M94 94l17-14M100 95l12-10M106 95l5-4M28 49L16 42M35 36l-6-11M51 28l-2-14M143 77l11-9M148 84l14-3" stroke-width="2"/>
   <path fill="#fff" d="M41 45Q16 74 36 77Q55 78 41 45ZM135 9Q108 40 131 41Q147 42 135 9Z"/>
 </svg>

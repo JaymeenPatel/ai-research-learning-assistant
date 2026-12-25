@@ -2,6 +2,8 @@
 
 Orbit is a Streamlit research studio. Open any **Discover topics** card to try a short lesson, flip through flashcards, and take a quiz without an API key. Shuffle to see the other four lessons.
 
+Use the sun or moon in the header to switch between light and dark mode. Orbit starts with your device preference and remembers your choice in this browser.
+
 ## Run locally
 
 From the repository root, using Python 3.12, run

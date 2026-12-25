@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 207 141" fill="none" stroke="#25241f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
-  <path stroke-dasharray="5 6" stroke-width="2.1" d="M3 114C21 121 55 113 58 96C62 69 24 83 41 111C54 133 90 129 108 82"/>
+  <path class="paper-line" stroke-dasharray="5 6" stroke-width="2.1" d="M3 114C21 121 55 113 58 96C62 69 24 83 41 111C54 133 90 129 108 82"/>
   <g class="plane">
     <path fill="#fffef8" d="M68 39Q126 23 189 10L145 96L120 62L108 79L101 52Z"/>
     <path fill="#ffce56" d="M68 39L189 10L101 52Z"/>
@@ -8,6 +8,6 @@
     <path fill="#fffefa" d="M119 54L188 11L161 67L146 95Z"/>
     <path stroke-width="1.5" d="M104 57L108 59M105 61L111 64M106 66L109 68M127 55L143 45"/>
   </g>
-  <path d="M80 54L67 59M88 60L79 67M164 88L174 82M160 99L167 96"/>
+  <path class="paper-line" d="M80 54L67 59M88 60L79 67M164 88L174 82M160 99L167 96"/>
   <path fill="#ffcd4b" d="M55 8Q55 20 65 21Q55 23 54 32Q52 23 43 22Q53 21 55 8Z" stroke-width="1.9"/>
 </svg>

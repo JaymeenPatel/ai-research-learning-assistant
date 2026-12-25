@@ -7,5 +7,5 @@
     <path d="M51 55Q55 33 80 25" stroke="white" stroke-width="4"/>
   </g>
   <circle cx="144" cy="18" r="9" fill="#fff7e4"/>
-  <path d="M24 46V30m-8 8h16M145 93v15m-7-7h14"/>
+  <path class="paper-line" d="M24 46V30m-8 8h16M145 93v15m-7-7h14"/>
 </svg>

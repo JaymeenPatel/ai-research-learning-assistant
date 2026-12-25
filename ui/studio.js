@@ -77,12 +77,24 @@ function createStudio(root, data) {
         .join('')}</nav>
       <div class="tools">
         <button data-do="timer" class="timer" title="Focus timer" aria-label="Focus timer">${icon('timer', 18)}<span></span></button>
+        <button data-do="theme" class="theme-toggle"></button>
         <button data-do="settings" class="gear" title="Settings" aria-label="Settings">${icon('settings', 21)}</button>
       </div>
     </div></header>
     <main></main>
     <dialog aria-labelledby="dialog-title"></dialog>
     <div role="status" class="notice"></div>`;
+  function setTheme(theme) {
+    const dark = theme === 'dark';
+    root.dataset.theme = theme;
+    const button = $('.theme-toggle');
+    button.innerHTML = icon(dark ? 'sun' : 'moon', 20);
+    button.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    button.setAttribute('aria-label', button.title);
+  }
+  const systemTheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  setTheme(load('theme', systemTheme));
+
   const dialog = $('dialog');
   function toast(text) {
     clearTimeout(notice);
@@ -117,11 +129,12 @@ function createStudio(root, data) {
     return `<button class="save" data-save="${id}" aria-pressed="${saved}"
       aria-label="${saved ? 'Remove from' : 'Save to'} library" title="${saved ? 'Remove from' : 'Save to'} library">${icon('bookmark', 17)}</button>`;
   }
+  const lessonColors = (item) => `--pastel:${item.color};--shade:${item.darkColor}`;
   function tiles(list) {
     return `<div class="grid">${list
       .map(
         (item) => `
-      <article class="tile" style="--paper:${item.color}">
+      <article class="tile" style="${lessonColors(item)}">
         <button class="lesson" data-open="${item.id}">
           ${art[item.id]}
           <span class="caption">
@@ -194,7 +207,7 @@ function createStudio(root, data) {
           ? `<div class="entries">${list
               .map(
                 (item) => `<div class="entry">
-        <button data-open="${item.id}">${lesson(item) ? `<span class="thumb" style="background:${item.color}">${art[item.id]}</span>` : icon('file-text', 26)}
+        <button data-open="${item.id}">${lesson(item) ? `<span class="thumb" style="${lessonColors(item)}">${art[item.id]}</span>` : icon('file-text', 26)}
         <span><strong>${escape(item.topic)}</strong><small>${lesson(item) ? item.category + ' · Discover lesson' : escape(item.model + ' · ' + item.timestamp)}</small></span></button>
         ${bookmark(item.id)}
       </div>`,
@@ -360,7 +373,7 @@ function createStudio(root, data) {
         <div class="row">${bookmark(item.id)}<button data-do="export">${icon('download', 16)}Export</button></div>
       </div>
       <article>
-        ${builtin ? `<div class="cover" style="background:${item.color}">${art[item.id]}</div>` : ''}
+        ${builtin ? `<div class="cover" style="${lessonColors(item)}">${art[item.id]}</div>` : ''}
         <div class="content">
           <small>${builtin ? item.category + ' · Discover lesson' : escape([item.source, item.model, item.difficulty + ' quiz', item.timestamp].join(' · '))}</small>
           <h2>${escape(item.topic)}</h2>
@@ -465,6 +478,11 @@ function createStudio(root, data) {
   }
   let extra = new Set();
   const actions = {
+    theme() {
+      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      setTheme(next);
+      store('theme', next);
+    },
     settings: () => settings(),
     customize,
     timer,

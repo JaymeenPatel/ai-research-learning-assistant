@@ -6,5 +6,5 @@
     <path d="M17 71Q84 88 161 69M42 87Q61 121 102 115M32 43Q41 42 52 27T92 9M120 19L127 24M112 100l10-10m-3 10 9-10m-24 13 8-8" stroke-width="1.8"/>
     <path d="M54 48Q64 22 95 23" stroke="#fff" stroke-width="4"/>
   </g>
-  <path d="M19 36h15m-7-8v16M144 91h16m-8-9v16"/>
+  <path class="paper-line" d="M19 36h15m-7-8v16M144 91h16m-8-9v16"/>
 </svg>

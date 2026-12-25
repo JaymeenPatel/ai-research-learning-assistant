@@ -1,48 +1,48 @@
 [
   {
-    "id":"quantum", "topic":"Quantum Computing", "category":"Physics", "color":"#eae4fa",
+    "id":"quantum", "topic":"Quantum Computing", "category":"Physics", "color":"#eae4fa", "darkColor":"#3b334c",
     "summary":"A classical bit holds either 0 or 1. A quantum bit, or qubit, can be prepared in a superposition of those states. When measured in the computational basis, it still gives just one result.\n\nQuantum algorithms change the amplitudes of possible outcomes. Like overlapping waves, amplitudes can reinforce or cancel each other. The challenge is to design a sequence of operations that makes a useful result more likely.\n\n**Try this thought experiment.** Start with a qubit in state 0. A Hadamard gate makes the outcomes equally likely. Apply the same gate again without measuring in between, and interference returns the qubit to 0.",
     "cards":[["Superposition","A combination of quantum states with amplitudes that determine measurement probabilities."],["Interference","The reinforcement or cancellation of amplitudes for the same outcome."],["Entanglement","A joint quantum state that cannot be described by separate, independent states of its parts."]],
     "check":["Starting at 0, what does an ideal measurement show after two consecutive Hadamard gates?",["Always 1","Always 0","Either result with equal probability"],1,"The second gate reverses the first. The amplitudes for 1 cancel."]
   },
   {
-    "id":"neuron", "topic":"Neural Networks", "category":"AI & ML", "color":"#fbe4d6",
+    "id":"neuron", "topic":"Neural Networks", "category":"AI & ML", "color":"#fbe4d6", "darkColor":"#4c352f",
     "summary":"A neural network learns a mapping from inputs to outputs. For example, an image classifier might take pixel values and return scores for different animal species.\n\nEach layer mixes values using learned weights and biases. Nonlinear activation functions allow layers to build increasingly complex patterns, from edges to textures and shapes.\n\n**How learning happens.** A loss measures the prediction error. Backpropagation calculates how each parameter affects that loss. An optimizer then adjusts the parameters. Performance on unseen examples tells us how well this learning generalizes.",
     "cards":[["Weight","A learned parameter that scales a signal."],["Activation function","A transformation of a unit’s input, often nonlinear, that helps a network learn complex patterns."],["Backpropagation","An efficient way to compute gradients by working backward from a loss."]],
     "check":["What is the main role of backpropagation?",["Compute gradients","Label the training data","Store the images"],0,"An optimizer uses these gradients to adjust the network’s parameters."]
   },
   {
-    "id":"genetics", "topic":"Gene Editing", "category":"Biology", "color":"#dcefe4",
+    "id":"genetics", "topic":"Gene Editing", "category":"Biology", "color":"#dcefe4", "darkColor":"#253f35",
     "summary":"DNA stores genetic information in a sequence of four chemical letters. Gene editing refers to intentional changes in that sequence. The effect of a change depends on where it occurs and how the cell uses that stretch of DNA.\n\nSome variants alter a protein. Others influence when or where a gene is active. Many have little measurable effect.\n\n**Why context matters.** A change in a blood cell affects that cell and its descendants. A heritable change can reach future generations, raising different ethical questions about consent, safety, and fairness.",
     "cards":[["Gene","A stretch of DNA whose information contributes to a functional product."],["Variant","A difference in DNA sequence relative to a reference."],["Gene expression","The process of using a gene’s information to make a functional product."]],
     "check":["Why can a DNA change affect a trait without changing a protein’s sequence?",["All variants are inherited","DNA contains no regulatory information","It can change when a gene is active"],2,"Regulatory DNA can influence how much of a product a cell makes."]
   },
   {
-    "id":"wave", "topic":"Sound Waves", "category":"Acoustics", "color":"#fcf0c5",
+    "id":"wave", "topic":"Sound Waves", "category":"Acoustics", "color":"#fcf0c5", "darkColor":"#493c25",
     "summary":"A vibrating speaker alternately compresses and expands nearby air. Pressure changes travel outward while individual air molecules oscillate locally.\n\nFrequency counts cycles per second and strongly affects perceived pitch. Amplitude describes the size of the pressure variation and influences loudness.\n\n**A quick calculation.** Wave speed equals frequency times wavelength. In room-temperature air, a 343 Hz tone travels at roughly 343 meters per second, giving it a wavelength of about one meter.",
     "cards":[["Frequency","Cycles per second, measured in hertz."],["Wavelength","The distance between successive points in the same phase of a wave."],["Amplitude","The maximum deviation from equilibrium."]],
     "check":["At fixed wave speed, what happens to wavelength if frequency doubles?",["It doubles","It stays fixed","It halves"],2,"Wavelength equals wave speed divided by frequency."]
   },
   {
-    "id":"solar", "topic":"The Active Sun", "category":"Astronomy", "color":"#ffe1bd",
+    "id":"solar", "topic":"The Active Sun", "category":"Astronomy", "color":"#ffe1bd", "darkColor":"#4f3225",
     "summary":"The Sun is a ball of plasma threaded by magnetic fields. Its equator turns faster than its poles, helping twist magnetic fields into complex arrangements.\n\nA solar flare is a sudden burst of radiation released as magnetic fields rearrange. A coronal mass ejection carries plasma and magnetic field into space. The two phenomena can occur together.\n\n**Here on Earth.** Light from a flare arrives in about eight minutes. A cloud of ejected plasma usually takes much longer and can trigger auroras when it reaches Earth.",
     "cards":[["Plasma","An electrically conducting gas of ions and free electrons."],["Solar flare","A burst of radiation from the Sun’s atmosphere."],["Aurora","Light emitted as atmospheric particles excited by incoming charged particles release energy."]],
     "check":["Which reaches Earth first when both leave the Sun together?",["Flare light","Ejected plasma","Both arrive together"],0,"Massive particles travel more slowly than light in a vacuum."]
   },
   {
-    "id":"horizon", "topic":"Black Holes", "category":"Astronomy", "color":"#eee2f5",
+    "id":"horizon", "topic":"Black Holes", "category":"Astronomy", "color":"#eee2f5", "darkColor":"#41304d",
     "summary":"A black hole is a region of spacetime with a boundary called the event horizon. Inside it, even light cannot reach a distant observer. The horizon is not a solid surface.\n\nThe brilliant ring seen in black hole images comes from hot material outside the horizon. Strong gravity bends light from that material, sometimes letting us see the far side of the disk.\n\n**A question of scale.** For a nonrotating black hole, the horizon radius is proportional to mass. Doubling the mass doubles that radius.",
     "cards":[["Event horizon","The boundary beyond which signals cannot escape to distant observers."],["Accretion disk","A flattened flow of orbiting matter that heats up as it moves inward."],["Gravitational lensing","The bending of light as it travels through curved spacetime."]],
     "check":["Where does the light in a glowing black hole ring originate?",["Inside the horizon","Hot matter outside the horizon","A solid surface at the horizon"],1,"Light from the surrounding plasma is bent into a ring by gravity."]
   },
   {
-    "id":"planet", "topic":"Exoplanets", "category":"Astronomy", "color":"#deeafe",
+    "id":"planet", "topic":"Exoplanets", "category":"Astronomy", "color":"#deeafe", "darkColor":"#27374d",
     "summary":"An exoplanet orbits a star outside our solar system. Many are too dim to photograph directly, so astronomers look for changes in the star’s light.\n\nA transit occurs when a planet passes in front of its star from our perspective. Repeated dips reveal the orbital period. Their depth helps estimate the size of the planet relative to the star.\n\n**Reading the signal.** Ignoring variation in stellar brightness across the disk, a planet with one tenth the star’s radius blocks about one hundredth of its light during a full transit.",
     "cards":[["Transit","A planet’s passage across the face of its star as viewed by an observer."],["Light curve","A plot of brightness over time."],["Orbital period","The time a planet takes to complete one orbit."]],
     "check":["What does the time between regular transits of the same planet reveal?",["Its atmospheric color","Its orbital period","Its surface temperature"],1,"One transit repeats each orbit for a stable, aligned system."]
   },
   {
-    "id":"water", "topic":"Water Chemistry", "category":"Chemistry", "color":"#d9eff4",
+    "id":"water", "topic":"Water Chemistry", "category":"Chemistry", "color":"#d9eff4", "darkColor":"#233d48",
     "summary":"A water molecule has two hydrogen atoms bonded to oxygen in a bent shape. Oxygen attracts the shared electrons more strongly, so the molecule has a partially negative side and a partially positive side.\n\nThis polarity lets neighboring water molecules attract one another through hydrogen bonds. These interactions help explain surface tension and water’s relatively high boiling point.\n\n**Why ice floats.** In ordinary ice, hydrogen bonds organize molecules into an open structure. The same mass occupies more space than in liquid water, so the ice is less dense.",
     "cards":[["Polarity","An uneven distribution of electric charge."],["Hydrogen bond","An attraction involving a partially positive hydrogen and a nearby electron-rich site."],["Density","Mass per unit volume."]],
     "check":["Why does ordinary ice float in liquid water?",["Its open structure makes it less dense","It contains no hydrogen bonds","Its molecules lose mass"],0,"The open arrangement increases volume without increasing mass."]
