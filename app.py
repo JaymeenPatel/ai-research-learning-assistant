@@ -93,6 +93,24 @@ st.markdown(
         border-color: rgba(34, 211, 238, 0.6);
         box-shadow: 0 12px 26px rgba(16, 185, 129, 0.2);
     }
+    /* Make Streamlit main containers transparent/glass so full-page 3D canvas shines through */
+    [data-testid="stAppViewContainer"] {
+        background: transparent !important;
+    }
+    [data-testid="stHeader"] {
+        background: rgba(11, 15, 25, 0.45) !important;
+        backdrop-filter: blur(8px);
+    }
+    [data-testid="stMain"] {
+        position: relative;
+        z-index: 1;
+    }
+    [data-testid="stSidebar"] {
+        background: rgba(17, 24, 39, 0.78) !important;
+        backdrop-filter: blur(14px);
+        border-right: 1px solid rgba(16, 185, 129, 0.22);
+        z-index: 2;
+    }
     /* 3D Tab Hover Lift */
     button[data-baseweb="tab"] {
         transition: transform 0.25s ease, color 0.25s ease;
@@ -489,6 +507,137 @@ def render_report(report: dict, key_prefix: str = "active") -> None:
         key=f"download_{key_prefix}",
     )
 
+
+# Inject full-page Three.js 3D animated background into parent document
+components.html(
+    """
+    <script>
+      (function () {
+        try {
+          const parentWin = window.parent;
+          const parentDoc = parentWin.document;
+          if (parentDoc.getElementById("fullpage-3d-bg")) return;
+
+          // Ensure dark base behind canvas
+          parentDoc.body.style.background = "radial-gradient(circle at 20% 20%, #064e3b 0%, #0b0f19 55%, #050811 100%)";
+
+          const canvas = parentDoc.createElement("canvas");
+          canvas.id = "fullpage-3d-bg";
+          canvas.style.position = "fixed";
+          canvas.style.top = "0";
+          canvas.style.left = "0";
+          canvas.style.width = "100vw";
+          canvas.style.height = "100vh";
+          canvas.style.zIndex = "0";
+          canvas.style.pointerEvents = "none";
+          parentDoc.body.prepend(canvas);
+
+          function startThree() {
+            const THREE = parentWin.THREE;
+            if (!THREE) return;
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(55, parentWin.innerWidth / parentWin.innerHeight, 0.1, 120);
+            camera.position.z = 12;
+
+            const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+            renderer.setSize(parentWin.innerWidth, parentWin.innerHeight);
+            renderer.setPixelRatio(Math.min(parentWin.devicePixelRatio || 1, 2));
+
+            // Full-page 3D particle starfield
+            const count = 380;
+            const pos = new Float32Array(count * 3);
+            for (let i = 0; i < count * 3; i++) {
+              pos[i] = (Math.random() - 0.5) * 32;
+            }
+            const partGeo = new THREE.BufferGeometry();
+            partGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+            const partMat = new THREE.PointsMaterial({ size: 0.06, color: 0x6ee7b7, transparent: true, opacity: 0.65 });
+            const particles = new THREE.Points(partGeo, partMat);
+            scene.add(particles);
+
+            // Floating 3D geometric cores across the whole viewport
+            const shapes = [];
+            const specs = [
+              { geo: new THREE.IcosahedronGeometry(1.4, 1), color: 0x10b981, x: 5.5, y: 2.2, z: -2 },
+              { geo: new THREE.OctahedronGeometry(1.0, 0), color: 0x22d3ee, x: -5.5, y: -1.8, z: -3 },
+              { geo: new THREE.TorusGeometry(1.6, 0.04, 16, 80), color: 0x34d399, x: 4.8, y: -3.2, z: -4 },
+              { geo: new THREE.TorusGeometry(1.2, 0.03, 16, 80), color: 0x06b6d4, x: -4.5, y: 3.0, z: -5 },
+            ];
+            specs.forEach((s) => {
+              const mesh = new THREE.Mesh(
+                s.geo,
+                new THREE.MeshBasicMaterial({ color: s.color, wireframe: true, transparent: true, opacity: 0.28 })
+              );
+              mesh.position.set(s.x, s.y, s.z);
+              scene.add(mesh);
+              shapes.push(mesh);
+            });
+
+            // Full-page 3D wave grid floor
+            const gridGeo = new THREE.PlaneGeometry(40, 22, 36, 20);
+            const gridMat = new THREE.MeshBasicMaterial({ color: 0x10b981, wireframe: true, transparent: true, opacity: 0.10 });
+            const gridMesh = new THREE.Mesh(gridGeo, gridMat);
+            gridMesh.rotation.x = -Math.PI / 2.2;
+            gridMesh.position.y = -5.2;
+            scene.add(gridMesh);
+
+            let mx = 0, my = 0;
+            parentWin.addEventListener("mousemove", (e) => {
+              mx = (e.clientX / parentWin.innerWidth - 0.5) * 1.6;
+              my = (e.clientY / parentWin.innerHeight - 0.5) * 1.0;
+            });
+
+            parentWin.addEventListener("resize", () => {
+              camera.aspect = parentWin.innerWidth / parentWin.innerHeight;
+              camera.updateProjectionMatrix();
+              renderer.setSize(parentWin.innerWidth, parentWin.innerHeight);
+            });
+
+            let t = 0;
+            function animate() {
+              requestAnimationFrame(animate);
+              t += 0.02;
+              particles.rotation.y += 0.0008;
+              particles.rotation.x += 0.0003;
+
+              shapes.forEach((m, idx) => {
+                m.rotation.x += 0.004 + idx * 0.001;
+                m.rotation.y += 0.006 - idx * 0.001;
+              });
+
+              const gPos = gridGeo.attributes.position;
+              for (let i = 0; i < gPos.count; i++) {
+                const x = gPos.getX(i);
+                const y = gPos.getY(i);
+                gPos.setZ(i, Math.sin(x * 0.35 + t) * 0.35 + Math.cos(y * 0.35 + t) * 0.35);
+              }
+              gPos.needsUpdate = true;
+
+              camera.position.x += (mx - camera.position.x) * 0.04;
+              camera.position.y += (-my - camera.position.y) * 0.04;
+              camera.lookAt(0, 0, 0);
+              renderer.render(scene, camera);
+            }
+            animate();
+          }
+
+          if (parentWin.THREE) {
+            startThree();
+          } else {
+            const script = parentDoc.createElement("script");
+            script.src = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
+            script.onload = startThree;
+            parentDoc.head.appendChild(script);
+          }
+        } catch (err) {
+          console.warn("Fullpage 3D background skipped:", err);
+        }
+      })();
+    </script>
+    """,
+    height=0,
+)
 
 # Interactive 3D Three.js Hero Banner
 components.html(
