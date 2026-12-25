@@ -13,7 +13,7 @@ python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-Use the repository root so Streamlit loads `.streamlit/config.toml` and serves the local fonts, artwork, and planet texture. No JavaScript build is required. The animated scene supports reduced motion in Settings and follows the operating system preference. Browsers without WebGL display a rendered planet instead.
+Use the repository root so Streamlit loads `.streamlit/config.toml` and serves the local fonts. No JavaScript build is required. The notebook illustrations are bundled with the interface. Animations follow the reduced motion preference in Settings or your operating system.
 
 ## Research a topic
 

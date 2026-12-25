@@ -15,7 +15,7 @@ from research import (
     study_materials,
 )
 
-st.set_page_config(page_title="Orbit · Research Studio", page_icon="🪐", layout="wide")
+st.set_page_config(page_title="Orbit · Research Studio", page_icon="📒", layout="wide")
 load_dotenv()
 UI = Path(__file__).parent / "ui"
 state = st.session_state
@@ -61,19 +61,20 @@ header[data-testid="stHeader"], #MainMenu, footer {display:none}
 [data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"] {gap:0}
 @font-face{font-family:Inter;src:url("app/static/inter.woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:Jakarta;src:url("app/static/jakarta.woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:Newsreader;src:url("app/static/newsreader.woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:Newsreader;src:url("app/static/newsreader-italic.woff2");font-weight:200 800;font-style:italic;font-display:swap}
 </style>
 """)
 studio = st.components.v2.component(
     "research_studio",
     html='<div id="studio"></div>',
     css=(UI / "studio.css").read_text(),
-    js="\n".join(
-        (UI / file).read_text() for file in ("planet.js", "scene.js", "studio.js")
-    ),
+    js=(UI / "studio.js").read_text(),
 )
 studio(
     key="orbit",
     data={
+        "art": {svg.stem: svg.read_text() for svg in (UI / "art").glob("*.svg")},
         "icons": json.loads((UI / "icons.json").read_text()),
         "lessons": [
             public_report(item)

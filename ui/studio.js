@@ -29,17 +29,17 @@ function createStudio(root, data) {
     }
   }
   const sections = {
-    key_concepts: ['Key concepts', 'brain', '#b59aff'],
-    flashcards: ['Flashcards', 'layers', '#76c7ff'],
-    quiz: ['Quiz', 'circle-help', '#f8b176'],
-    roadmap: ['Roadmap', 'map', '#65dbc2'],
-    projects: ['Project ideas', 'lightbulb', '#f4d77a'],
+    key_concepts: ['Key concepts', 'brain', '#845cb4'],
+    flashcards: ['Flashcards', 'layers', '#3577ad'],
+    quiz: ['Quiz', 'circle-help', '#c35735'],
+    roadmap: ['Roadmap', 'map', '#308168'],
+    projects: ['Project ideas', 'lightbulb', '#ae720a'],
   };
   const names = {
     summary: 'Overview',
     ...Object.fromEntries(Object.entries(sections).map(([k, v]) => [k, v[0]])),
   };
-  const nav = { Studio: 'layout-dashboard', Library: 'library', History: 'history' };
+  const nav = { Studio: 'pencil-line', Library: 'library', History: 'history' };
   const lessons = data.lessons;
   const bookmarks = new Set(load('saved', []));
   const completed = new Set(load('complete', []));
@@ -67,21 +67,11 @@ function createStudio(root, data) {
   const all = () => [...lessons, ...reports];
   const find = (id) => all().find((item) => item.id === id);
   const lesson = (item) => Boolean(item.category);
-  const logo = `<svg width="41" height="41" viewBox="0 0 44 44" aria-hidden="true">
-    <defs><linearGradient id="orb" x2="90%" y2="95%"><stop stop-color="#e8ddff"/>
-    <stop offset=".5" stop-color="#b5a1ff"/><stop offset="1" stop-color="#7151fe"/></linearGradient></defs>
-    <g transform="rotate(-34 22 22)" fill="url(#orb)">
-    <path d="M7 20a15.1 15.1 0 0 1 30 0Q23 25 7 20M8 27Q24 30 36.6 24A15 15 0 0 1 8 27"/>
-    <path d="M8 16C-16 23 12 32 36 25Q52 20 36 16C55 24-8 26 8 16"/></g>
-    <path fill="#e7dcff" d="M35 0Q35 6 41 6Q35 6 35 12Q35 6 29 6Q35 6 35 0"/></svg>`;
+  const art = data.art;
   root.classList.toggle('still', load('still', false));
   root.innerHTML = `
-    <div class="space" aria-hidden="true"><canvas></canvas>
-      <div class="planet luna"></div><div class="planet saturn"></div>
-      <i class="meteor"></i><i class="meteor second"></i>
-    </div>
     <header><div class="bar">
-      <button data-go="Studio" class="logo">${logo}Orbit</button>
+      <button data-go="Studio" class="logo">${art.mark}Orbit</button>
       <nav>${Object.entries(nav)
         .map(([name, i]) => `<button data-go="${name}">${icon(i, 17)}${name}</button>`)
         .join('')}</nav>
@@ -93,7 +83,6 @@ function createStudio(root, data) {
     <main></main>
     <dialog aria-labelledby="dialog-title"></dialog>
     <div role="status" class="notice"></div>`;
-  const sky = spaceScene(root);
   const dialog = $('dialog');
   function toast(text) {
     clearTimeout(notice);
@@ -119,7 +108,6 @@ function createStudio(root, data) {
   const tick = setInterval(() => {
     if (!root.isConnected) {
       clearInterval(tick);
-      sky.destroy();
     } else if (until) timeDisplay();
   }, 250);
   timeDisplay();
@@ -133,11 +121,11 @@ function createStudio(root, data) {
     return `<div class="grid">${list
       .map(
         (item) => `
-      <article class="tile">
+      <article class="tile" style="--paper:${item.color}">
         <button class="lesson" data-open="${item.id}">
-          <img src="app/static/${item.id}.webp" alt="">
+          ${art[item.id]}
           <span class="caption">
-            <small style="color:${item.color}">${completed.has(item.id) ? icon('circle-check', 14) : ''}${item.category}</small>
+            <small>${completed.has(item.id) ? icon('circle-check', 14) : ''}${item.category}</small>
             <strong>${item.topic}${icon('arrow-up-right', 19)}</strong>
           </span>
         </button>
@@ -164,7 +152,11 @@ function createStudio(root, data) {
   function studio() {
     return `<section class="hero">
       <div class="intro">
-        <h1>What will you <span>explore?</span></h1>
+        <div class="book sketch">${art.book}</div>
+        <h1>What will you learn <em>today?<svg viewBox="0 0 190 22" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M3 15 Q62 -2 182 6 Q192 7 184 11 Q123 7 56 16 Q88 11 142 13 C96 16 59 19 28 21 Q20 20 32 16 L101 8 Q46 12 6 20 Z" fill="#ffcc47"/>
+        </svg></em></h1>
+        <div class="plane-sketch sketch">${art.plane}</div>
         <p>Turn any topic or document into a personalized study kit.</p>
       </div>
       <div class="composer">
@@ -173,15 +165,15 @@ function createStudio(root, data) {
         <div class="row">
           <input type="file" hidden accept=".pdf,.md,.txt" id="upload">
           <button data-do="attach" title="Attach PDF, TXT or MD">${icon('paperclip', 18)}Attach<span class="optional"> file</span></button>
-          <i></i>
+          <i aria-hidden="true"></i>
           <button data-do="customize" class="custom">${icon('sliders-horizontal', 17)}Customize${focus || difficulty !== 'Easy' ? '<b></b>' : ''}</button>
-          <button class="primary" data-do="research">${icon('sparkles', 19)}Research${icon('arrow-right', 18)}</button>
+          <button class="primary" data-do="research">Research${icon('arrow-right', 18)}</button>
         </div>
       </div>
       <div class="choices" aria-label="Optional study materials">${choices(Object.keys(sections), selected)}</div>
     </section>
     <section class="discover">
-      <div class="section-head"><h2>${icon('compass', 23)}Discover topics</h2>
+      <div class="section-head"><h2>Discover topics<svg class="rays" aria-hidden="true" viewBox="0 0 28 26" fill="none" stroke="#e7a91c" stroke-width="3.5" stroke-linecap="round"><path d="M5 12L7 3M12 15L21 6M16 21L26 19"/></svg></h2>
       <button data-do="shuffle">${icon('shuffle', 16)}Shuffle</button></div>
       ${tiles(topics)}
     </section>`;
@@ -202,7 +194,7 @@ function createStudio(root, data) {
           ? `<div class="entries">${list
               .map(
                 (item) => `<div class="entry">
-        <button data-open="${item.id}">${lesson(item) ? `<img src="app/static/${item.id}.webp" alt="">` : icon('file-text', 26)}
+        <button data-open="${item.id}">${lesson(item) ? `<span class="thumb" style="background:${item.color}">${art[item.id]}</span>` : icon('file-text', 26)}
         <span><strong>${escape(item.topic)}</strong><small>${lesson(item) ? item.category + ' · Discover lesson' : escape(item.model + ' · ' + item.timestamp)}</small></span></button>
         ${bookmark(item.id)}
       </div>`,
@@ -213,7 +205,6 @@ function createStudio(root, data) {
     </section>`;
   }
   function show(scroll = true) {
-    root.classList.toggle('in-report', Boolean(active) || page !== 'Studio');
     root
       .querySelectorAll('nav button')
       .forEach((b) => b.setAttribute('aria-current', b.dataset.go === page ? 'page' : 'false'));
@@ -343,13 +334,7 @@ function createStudio(root, data) {
       .map((k) => [k, active[k].trim().split(/\s+/).length]);
     const total = parts.reduce((sum, [, n]) => sum + n, 0);
     return `<h3>${total} words · ${Math.ceil(total / 180)} min read</h3>
-      <div class="galaxy"><div class="system">${parts
-        .map(
-          ([key], i) => `
-        <button data-panel="${key}" style="--angle:${(360 * i) / parts.length}deg">${names[key]}</button>`,
-        )
-        .join('')}</div></div>
-      ${parts.map(([key, n]) => `<div class="stat"><span>${names[key]}</span><meter min="0" max="${total}" value="${n}"></meter>${n}</div>`).join('')}`;
+      ${parts.map(([key, n]) => `<button class="stat" data-panel="${key}"><span>${names[key]}</span><meter min="0" max="${total}" value="${n}"></meter>${n}${icon('arrow-up-right', 16)}</button>`).join('')}`;
   }
   function reportView() {
     const item = active;
@@ -375,7 +360,7 @@ function createStudio(root, data) {
         <div class="row">${bookmark(item.id)}<button data-do="export">${icon('download', 16)}Export</button></div>
       </div>
       <article>
-        ${builtin ? `<img class="cover" src="app/static/${item.id}.webp" alt="">` : ''}
+        ${builtin ? `<div class="cover" style="background:${item.color}">${art[item.id]}</div>` : ''}
         <div class="content">
           <small>${builtin ? item.category + ' · Discover lesson' : escape([item.source, item.model, item.difficulty + ' quiz', item.timestamp].join(' · '))}</small>
           <h2>${escape(item.topic)}</h2>
@@ -491,7 +476,6 @@ function createStudio(root, data) {
       credentials[model] = $('#apikey').value.trim();
       root.classList.toggle('still', $('#motion').checked);
       store('still', $('#motion').checked);
-      sky.resume();
       dialog.close();
       toast('Settings saved');
     },
@@ -584,6 +568,7 @@ function createStudio(root, data) {
   root.onclick = (event) => {
     const button = event.target.closest('button');
     if (!button) return;
+    $('.notice').textContent = '';
     const d = button.dataset;
     if (d.do) actions[d.do]();
     if (d.go) {

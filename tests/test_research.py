@@ -103,7 +103,7 @@ class StudioTest(unittest.TestCase):
         lessons = json.loads((root / "ui/lessons.json").read_text())
         self.assertEqual(len({item["id"] for item in lessons}), 8)
         for item in lessons:
-            self.assertTrue((root / "static" / (item["id"] + ".webp")).is_file())
+            self.assertTrue((root / "ui" / "art" / (item["id"] + ".svg")).is_file())
             self.assertTrue(research.valid_question(item["check"]))
             self.assertTrue(item["cards"])
             self.assertIn("summary", research.public_report(item)["html"])

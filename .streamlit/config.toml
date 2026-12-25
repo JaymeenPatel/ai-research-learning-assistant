@@ -2,9 +2,9 @@
 enableStaticServing = true
 
 [theme]
-base = "dark"
-primaryColor = "#b2a2ff"
-backgroundColor = "#070811"
-secondaryBackgroundColor = "#141423"
-textColor = "#faf9ff"
+base = "light"
+primaryColor = "#835600"
+backgroundColor = "#fbfaf5"
+secondaryBackgroundColor = "#f1efe6"
+textColor = "#26251f"
 font = "sans serif"
