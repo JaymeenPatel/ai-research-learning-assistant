@@ -28,57 +28,63 @@ st.set_page_config(
 load_dotenv()
 parser = StrOutputParser()
 
-# Custom CSS for 3D animated glassmorphism UI
+# Custom CSS for sleek AI Chatbot 3D glassmorphism theme
 st.markdown(
     """
     <style>
-    @keyframes floatSlow {
-        0%, 100% { transform: translateY(0px); }
-        50% { transform: translateY(-5px); }
-    }
     @keyframes glowPulse {
-        0%, 100% { box-shadow: 0 8px 24px rgba(124, 58, 237, 0.22); }
-        50% { box-shadow: 0 12px 32px rgba(236, 72, 153, 0.35); }
+        0%, 100% { box-shadow: 0 6px 20px rgba(16, 185, 129, 0.16); }
+        50% { box-shadow: 0 10px 28px rgba(6, 182, 212, 0.28); }
     }
     .metric-card {
-        background: linear-gradient(145deg, rgba(79, 70, 229, 0.14), rgba(236, 72, 153, 0.10));
+        background: linear-gradient(145deg, rgba(16, 185, 129, 0.10), rgba(6, 182, 212, 0.08));
         backdrop-filter: blur(12px);
-        border: 1px solid rgba(139, 92, 246, 0.35);
+        border: 1px solid rgba(16, 185, 129, 0.30);
         border-radius: 14px;
-        padding: 1rem 1rem;
+        padding: 0.95rem 1rem;
         text-align: center;
         transform-style: preserve-3d;
         transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
         animation: glowPulse 4s ease-in-out infinite;
     }
     .metric-card:hover {
-        transform: perspective(900px) rotateX(6deg) rotateY(-4deg) translateY(-6px) scale(1.02);
-        border-color: rgba(236, 72, 153, 0.7);
-        box-shadow: 0 18px 36px rgba(124, 58, 237, 0.35);
+        transform: perspective(900px) rotateX(6deg) rotateY(-4deg) translateY(-5px) scale(1.02);
+        border-color: rgba(34, 211, 238, 0.7);
+        box-shadow: 0 16px 32px rgba(16, 185, 129, 0.28);
     }
     .metric-label {
-        font-size: 0.75rem;
+        font-size: 0.74rem;
         text-transform: uppercase;
         letter-spacing: 0.08em;
-        opacity: 0.8;
+        color: #9CA3AF;
         margin-bottom: 0.25rem;
     }
     .metric-value {
-        font-size: 1.12rem;
+        font-size: 1.08rem;
         font-weight: 700;
+        color: #ECFDF5;
     }
     div.stButton > button[kind="primary"] {
-        background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 50%, #EC4899 100%);
+        background: linear-gradient(135deg, #059669 0%, #10B981 50%, #06B6D4 100%);
+        color: #ffffff;
         border: none;
         border-radius: 12px;
         font-weight: 700;
         letter-spacing: 0.02em;
         transition: transform 0.25s ease, box-shadow 0.25s ease;
-        box-shadow: 0 8px 20px rgba(124, 58, 237, 0.35);
+        box-shadow: 0 8px 20px rgba(16, 185, 129, 0.32);
     }
     div.stButton > button[kind="primary"]:hover {
-        transform: perspective(600px) translateY(-3px) scale(1.01);
-        box-shadow: 0 14px 28px rgba(236, 72, 153, 0.45);
+        transform: perspective(600px) translateY(-2px) scale(1.01);
+        box-shadow: 0 12px 26px rgba(6, 182, 212, 0.42);
+    }
+    /* Chat bubble polish */
+    [data-testid="stChatMessage"] {
+        background: rgba(17, 24, 39, 0.75);
+        border: 1px solid rgba(55, 65, 81, 0.7);
+        border-radius: 14px;
+        padding: 0.85rem 1.1rem;
+        margin-bottom: 0.65rem;
     }
     </style>
     """,
@@ -355,12 +361,12 @@ components.html(
         .hero-wrap {
           position: relative;
           width: 100%;
-          height: 250px;
+          height: 235px;
           border-radius: 18px;
           overflow: hidden;
-          background: radial-gradient(circle at 20% 20%, #312e81 0%, #1e1b4b 45%, #0f172a 100%);
-          border: 1px solid rgba(167, 139, 250, 0.35);
-          box-shadow: 0 16px 40px rgba(15, 23, 42, 0.45);
+          background: radial-gradient(circle at 22% 25%, #064e3b 0%, #0f172a 52%, #070b14 100%);
+          border: 1px solid rgba(16, 185, 129, 0.38);
+          box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
         }
         #three-canvas {
           position: absolute;
@@ -376,41 +382,62 @@ components.html(
           display: flex;
           flex-direction: column;
           justify-content: center;
-          padding: 2rem 2.4rem;
-          background: linear-gradient(90deg, rgba(15, 23, 42, 0.82) 0%, rgba(15, 23, 42, 0.45) 55%, rgba(15, 23, 42, 0.1) 100%);
+          padding: 1.8rem 2.3rem;
+          background: linear-gradient(90deg, rgba(7, 11, 20, 0.88) 0%, rgba(7, 11, 20, 0.52) 58%, rgba(7, 11, 20, 0.12) 100%);
           color: #ffffff;
           pointer-events: none;
         }
+        .status-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.45rem;
+          width: fit-content;
+          background: rgba(16, 185, 129, 0.16);
+          border: 1px solid rgba(16, 185, 129, 0.45);
+          color: #6ee7b7;
+          font-size: 0.76rem;
+          font-weight: 600;
+          padding: 0.22rem 0.7rem;
+          border-radius: 999px;
+          margin-bottom: 0.65rem;
+        }
+        .dot {
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: #10b981;
+          box-shadow: 0 0 8px #10b981;
+        }
         .hero-title {
-          font-size: 2.1rem;
+          font-size: 2.05rem;
           font-weight: 800;
           letter-spacing: -0.02em;
-          background: linear-gradient(90deg, #ffffff 0%, #c4b5fd 55%, #f472b6 100%);
+          background: linear-gradient(90deg, #ffffff 0%, #6ee7b7 55%, #22d3ee 100%);
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
-          margin-bottom: 0.45rem;
+          margin-bottom: 0.4rem;
         }
         .hero-sub {
-          font-size: 1.02rem;
-          color: #e2e8f0;
-          max-width: 650px;
+          font-size: 0.98rem;
+          color: #cbd5e1;
+          max-width: 640px;
           line-height: 1.45;
         }
         .badges {
           display: flex;
           flex-wrap: wrap;
           gap: 0.5rem;
-          margin-top: 1rem;
+          margin-top: 0.9rem;
         }
         .badge {
-          background: rgba(139, 92, 246, 0.24);
-          border: 1px solid rgba(196, 181, 253, 0.4);
+          background: rgba(6, 182, 212, 0.14);
+          border: 1px solid rgba(34, 211, 238, 0.35);
           backdrop-filter: blur(8px);
-          padding: 0.3rem 0.8rem;
+          padding: 0.28rem 0.78rem;
           border-radius: 999px;
-          font-size: 0.8rem;
+          font-size: 0.78rem;
           font-weight: 600;
-          color: #f8fafc;
+          color: #e2e8f0;
         }
       </style>
     </head>
@@ -418,14 +445,15 @@ components.html(
       <div class="hero-wrap" id="hero-wrap">
         <canvas id="three-canvas"></canvas>
         <div class="hero-overlay">
-          <div class="hero-title">🎓 AI Research &amp; Learning Assistant</div>
+          <div class="status-pill"><span class="dot"></span> AI Assistant Online • Ready to Chat</div>
+          <div class="hero-title">🤖 AI Research &amp; Learning Chatbot</div>
           <div class="hero-sub">
-            Interactive 3D Knowledge Studio — turn any topic, PDF, or document into summaries, flashcards, quizzes, roadmaps, and project ideas.
+            Ask anything, upload a PDF or document to summarize, generate interactive study kits, and continue multi-turn Q&amp;A.
           </div>
           <div class="badges">
-            <span class="badge">✨ Interactive 3D Canvas</span>
-            <span class="badge">📄 PDF &amp; File Summarizer</span>
-            <span class="badge">💬 Follow-up Q&amp;A</span>
+            <span class="badge">💬 Multi-Turn AI Chat</span>
+            <span class="badge">📄 Chat with PDFs &amp; Docs</span>
+            <span class="badge">⚡ Flashcards &amp; Quizzes</span>
             <span class="badge">🕒 Recent Chats</span>
           </div>
         </div>
@@ -438,7 +466,7 @@ components.html(
           const container = document.getElementById("hero-wrap");
           const canvas = document.getElementById("three-canvas");
           const width = container.clientWidth || 900;
-          const height = container.clientHeight || 250;
+          const height = container.clientHeight || 235;
 
           const scene = new THREE.Scene();
           const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 100);
@@ -448,52 +476,49 @@ components.html(
           renderer.setSize(width, height);
           renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
-          // Central 3D wireframe icosahedron + glowing inner core
+          // Central 3D AI Neural Core (emerald + cyan)
           const group = new THREE.Group();
-          group.position.x = 2.1;
+          group.position.x = 2.15;
 
-          const icoGeo = new THREE.IcosahedronGeometry(1.35, 1);
+          const icoGeo = new THREE.IcosahedronGeometry(1.3, 1);
           const icoMat = new THREE.MeshBasicMaterial({
-            color: 0xa78bfa,
+            color: 0x10b981,
             wireframe: true,
             transparent: true,
-            opacity: 0.75,
+            opacity: 0.78,
           });
           const icoMesh = new THREE.Mesh(icoGeo, icoMat);
           group.add(icoMesh);
 
-          const coreGeo = new THREE.OctahedronGeometry(0.68, 0);
+          const coreGeo = new THREE.OctahedronGeometry(0.65, 0);
           const coreMat = new THREE.MeshBasicMaterial({
-            color: 0xf472b6,
+            color: 0x22d3ee,
             wireframe: true,
             transparent: true,
-            opacity: 0.9,
+            opacity: 0.92,
           });
           const coreMesh = new THREE.Mesh(coreGeo, coreMat);
           group.add(coreMesh);
 
-          // Orbital rings
-          const ringGeo = new THREE.TorusGeometry(1.9, 0.02, 16, 100);
-          const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 });
-          const ring1 = new THREE.Mesh(ringGeo, ringMat);
+          const ringGeo = new THREE.TorusGeometry(1.85, 0.02, 16, 100);
+          const ring1 = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.55 }));
           ring1.rotation.x = Math.PI / 3;
           group.add(ring1);
 
-          const ring2 = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.45 }));
+          const ring2 = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.45 }));
           ring2.rotation.y = Math.PI / 3;
           group.add(ring2);
 
           scene.add(group);
 
-          // Floating 3D particles
-          const particleCount = 160;
+          const particleCount = 150;
           const posArray = new Float32Array(particleCount * 3);
           for (let i = 0; i < particleCount * 3; i++) {
             posArray[i] = (Math.random() - 0.5) * 12;
           }
           const partGeo = new THREE.BufferGeometry();
           partGeo.setAttribute("position", new THREE.BufferAttribute(posArray, 3));
-          const partMat = new THREE.PointsMaterial({ size: 0.045, color: 0xe0e7ff, transparent: true, opacity: 0.75 });
+          const partMat = new THREE.PointsMaterial({ size: 0.045, color: 0xa7f3d0, transparent: true, opacity: 0.75 });
           const particles = new THREE.Points(partGeo, partMat);
           scene.add(particles);
 
@@ -533,10 +558,10 @@ components.html(
     </body>
     </html>
     """,
-    height=262,
+    height=248,
 )
 
-studio_tab, history_tab = st.tabs(["🚀 Research Studio", f"🕒 Recent Chats ({len(st.session_state.history)})"])
+studio_tab, history_tab = st.tabs(["💬 AI Chat & Studio", f"🕒 Chat History ({len(st.session_state.history)})"])
 
 with studio_tab:
     col_left, col_right = st.columns([2, 1])
