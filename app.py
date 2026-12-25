@@ -286,23 +286,29 @@ def get_model(choice: str):
 
 
 def build_markdown_export(report: dict) -> str:
-    return (
-        f"# Research & Learning Report: {report['topic']}\n"
-        f"- **Generated:** {report['timestamp']}\n"
-        f"- **Source:** {report['source']}\n"
-        f"- **Model:** {report['model']}\n"
-        f"- **Quiz Difficulty:** {report['difficulty']}\n\n"
-        f"## Summary\n{report['summary']}\n\n"
-        f"## Key Concepts\n{report['key_concepts']}\n\n"
-        f"## Flashcards\n{report['flashcards']}\n\n"
-        f"## Quiz Questions\n{report['quiz']}\n\n"
-        f"## Learning Roadmap\n{report['roadmap']}\n\n"
-        f"## Project Ideas\n{report['projects']}\n"
-    )
+    sections = [
+        f"# Research & Learning Report: {report['topic']}",
+        f"- **Generated:** {report['timestamp']}",
+        f"- **Source:** {report['source']}",
+        f"- **Model:** {report['model']}",
+        f"- **Quiz Difficulty:** {report['difficulty']}\n",
+        f"## Basic Info & Summary\n{report['summary']}\n",
+    ]
+    optional_labels = [
+        ("key_concepts", "Key Concepts"),
+        ("flashcards", "Flashcards"),
+        ("quiz", "Quiz Questions"),
+        ("roadmap", "Learning Roadmap"),
+        ("projects", "Project Ideas"),
+    ]
+    for key, title in optional_labels:
+        if report.get(key):
+            sections.append(f"## {title}\n{report[key]}\n")
+    return "\n".join(sections)
 
 
 def render_report(report: dict, key_prefix: str = "active") -> None:
-    """Render metrics, tabbed learning sections, visual chart, and markdown download."""
+    """Render metrics, dynamic tabbed learning sections, visual chart, and markdown download."""
     c1, c2, c3, c4 = st.columns(4)
     with c1:
         st.markdown(
@@ -330,177 +336,166 @@ def render_report(report: dict, key_prefix: str = "active") -> None:
         )
 
     st.write("")
-    tabs = st.tabs(
-        [
-            "📄 Summary",
-            "🧠 Key Concepts",
-            "🃏 Flashcards",
-            "📝 Quiz",
-            "🗺️ Roadmap",
-            "💡 Project Ideas",
-            "📊 Visual Overview",
-        ]
-    )
-    with tabs[0]:
-        st.markdown(report["summary"])
-    with tabs[1]:
-        st.markdown(report["key_concepts"])
-    with tabs[2]:
-        st.markdown(report["flashcards"])
-    with tabs[3]:
-        st.markdown(report["quiz"])
-    with tabs[4]:
-        st.markdown(report["roadmap"])
-    with tabs[5]:
-        st.markdown(report["projects"])
-    with tabs[6]:
-        st.subheader("Study Content Breakdown (Word Count per Section)")
-        word_counts = {
-            "Summary": len(report["summary"].split()),
-            "Key Concepts": len(report["key_concepts"].split()),
-            "Flashcards": len(report["flashcards"].split()),
-            "Quiz": len(report["quiz"].split()),
-            "Roadmap": len(report["roadmap"].split()),
-            "Project Ideas": len(report["projects"].split()),
-        }
-        st.bar_chart(word_counts)
-        total_words = sum(word_counts.values())
-        est_minutes = max(1, round(total_words / 180))
-        st.caption(f"Total generated study material: **{total_words} words** (~{est_minutes} min read).")
+    section_defs = [
+        ("summary", "📄 Basic Info"),
+        ("key_concepts", "🧠 Key Concepts"),
+        ("flashcards", "🃏 Flashcards"),
+        ("quiz", "📝 Quiz"),
+        ("roadmap", "🗺️ Roadmap"),
+        ("projects", "💡 Project Ideas"),
+    ]
+    available = [(k, label) for k, label in section_defs if report.get(k)]
+    tab_labels = [label for _, label in available]
+    has_extras = len(available) > 1
+    if has_extras:
+        tab_labels.append("📊 Visual Overview")
 
-        st.subheader("🌌 3D Interactive Knowledge Galaxy")
-        st.caption("Drag or move your cursor to explore the 6 generated study modules orbiting in 3D.")
-        components.html(
-            f"""
-            <!DOCTYPE html>
-            <html>
-            <head>
-              <style>
-                body {{ margin: 0; overflow: hidden; background: transparent; font-family: sans-serif; }}
-                #galaxy-wrap {{
-                  position: relative;
-                  width: 100%;
-                  height: 300px;
-                  border-radius: 16px;
-                  overflow: hidden;
-                  background: radial-gradient(circle at center, #064e3b 0%, #0b0f19 75%);
-                  border: 1px solid rgba(16, 185, 129, 0.35);
-                }}
-                #galaxy-canvas {{ width: 100%; height: 100%; display: block; }}
-                .legend {{
-                  position: absolute;
-                  bottom: 10px;
-                  left: 14px;
-                  right: 14px;
-                  display: flex;
-                  flex-wrap: wrap;
-                  gap: 10px;
-                  font-size: 12px;
-                  color: #e2e8f0;
-                  pointer-events: none;
-                }}
-                .leg-item {{
-                  background: rgba(11, 15, 25, 0.72);
-                  padding: 3px 9px;
-                  border-radius: 999px;
-                  border: 1px solid rgba(255,255,255,0.12);
-                }}
-              </style>
-            </head>
-            <body>
-              <div id="galaxy-wrap">
-                <canvas id="galaxy-canvas"></canvas>
-                <div class="legend">
-                  <span class="leg-item">🟢 Summary ({word_counts["Summary"]}w)</span>
-                  <span class="leg-item">🔵 Concepts ({word_counts["Key Concepts"]}w)</span>
-                  <span class="leg-item">🟣 Flashcards ({word_counts["Flashcards"]}w)</span>
-                  <span class="leg-item">🟡 Quiz ({word_counts["Quiz"]}w)</span>
-                  <span class="leg-item">🟠 Roadmap ({word_counts["Roadmap"]}w)</span>
-                  <span class="leg-item">🩷 Projects ({word_counts["Project Ideas"]}w)</span>
-                </div>
-              </div>
-              <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-              <script>
-                (function () {{
-                  if (typeof THREE === "undefined") return;
-                  const wrap = document.getElementById("galaxy-wrap");
-                  const canvas = document.getElementById("galaxy-canvas");
-                  const w = wrap.clientWidth || 760;
-                  const h = wrap.clientHeight || 300;
-                  const scene = new THREE.Scene();
-                  const camera = new THREE.PerspectiveCamera(50, w / h, 0.1, 100);
-                  camera.position.set(0, 2.2, 6.2);
-                  camera.lookAt(0, 0, 0);
+    tabs = st.tabs(tab_labels)
+    for idx, (key, _) in enumerate(available):
+        with tabs[idx]:
+            st.markdown(report[key])
 
-                  const renderer = new THREE.WebGLRenderer({{ canvas: canvas, alpha: true, antialias: true }});
-                  renderer.setSize(w, h);
-                  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    if has_extras:
+        with tabs[-1]:
+            st.subheader("Study Content Breakdown (Word Count per Section)")
+            word_counts = {
+                label.split(" ", 1)[1]: len(report[key].split())
+                for key, label in available
+            }
+            st.bar_chart(word_counts)
+            total_words = sum(word_counts.values())
+            est_minutes = max(1, round(total_words / 180))
+            st.caption(f"Total generated study material: **{total_words} words** (~{est_minutes} min read).")
 
-                  // Central core
-                  const core = new THREE.Mesh(
-                    new THREE.IcosahedronGeometry(0.65, 1),
-                    new THREE.MeshBasicMaterial({{ color: 0x10b981, wireframe: true }})
-                  );
-                  scene.add(core);
+            st.subheader("🌌 3D Interactive Knowledge Galaxy")
+            st.caption("Drag or move your cursor to explore your generated study modules orbiting in 3D.")
+            legend_html = "".join(
+                f"<span class='leg-item'>✨ {name} ({count}w)</span>"
+                for name, count in word_counts.items()
+            )
+            components.html(
+                f"""
+                <!DOCTYPE html>
+                <html>
+                <head>
+                  <style>
+                    body {{ margin: 0; overflow: hidden; background: transparent; font-family: sans-serif; }}
+                    #galaxy-wrap {{
+                      position: relative;
+                      width: 100%;
+                      height: 300px;
+                      border-radius: 16px;
+                      overflow: hidden;
+                      background: radial-gradient(circle at center, #064e3b 0%, #0b0f19 75%);
+                      border: 1px solid rgba(16, 185, 129, 0.35);
+                    }}
+                    #galaxy-canvas {{ width: 100%; height: 100%; display: block; }}
+                    .legend {{
+                      position: absolute;
+                      bottom: 10px;
+                      left: 14px;
+                      right: 14px;
+                      display: flex;
+                      flex-wrap: wrap;
+                      gap: 10px;
+                      font-size: 12px;
+                      color: #e2e8f0;
+                      pointer-events: none;
+                    }}
+                    .leg-item {{
+                      background: rgba(11, 15, 25, 0.72);
+                      padding: 3px 9px;
+                      border-radius: 999px;
+                      border: 1px solid rgba(255,255,255,0.12);
+                    }}
+                  </style>
+                </head>
+                <body>
+                  <div id="galaxy-wrap">
+                    <canvas id="galaxy-canvas"></canvas>
+                    <div class="legend">{legend_html}</div>
+                  </div>
+                  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+                  <script>
+                    (function () {{
+                      if (typeof THREE === "undefined") return;
+                      const wrap = document.getElementById("galaxy-wrap");
+                      const canvas = document.getElementById("galaxy-canvas");
+                      const w = wrap.clientWidth || 760;
+                      const h = wrap.clientHeight || 300;
+                      const scene = new THREE.Scene();
+                      const camera = new THREE.PerspectiveCamera(50, w / h, 0.1, 100);
+                      camera.position.set(0, 2.2, 6.2);
+                      camera.lookAt(0, 0, 0);
 
-                  const specs = [
-                    {{ r: 1.5, speed: 0.015, color: 0x10b981, size: 0.22 }},
-                    {{ r: 2.0, speed: 0.012, color: 0x22d3ee, size: 0.20 }},
-                    {{ r: 2.5, speed: 0.010, color: 0xa78bfa, size: 0.18 }},
-                    {{ r: 3.0, speed: 0.008, color: 0xfbbf24, size: 0.20 }},
-                    {{ r: 3.5, speed: 0.006, color: 0xfb923c, size: 0.18 }},
-                    {{ r: 4.0, speed: 0.005, color: 0xf472b6, size: 0.19 }},
-                  ];
+                      const renderer = new THREE.WebGLRenderer({{ canvas: canvas, alpha: true, antialias: true }});
+                      renderer.setSize(w, h);
+                      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
-                  const planets = specs.map((s, idx) => {{
-                    const ring = new THREE.Mesh(
-                      new THREE.RingGeometry(s.r - 0.01, s.r + 0.01, 64),
-                      new THREE.MeshBasicMaterial({{ color: s.color, side: THREE.DoubleSide, transparent: true, opacity: 0.25 }})
-                    );
-                    ring.rotation.x = Math.PI / 2;
-                    scene.add(ring);
+                      const core = new THREE.Mesh(
+                        new THREE.IcosahedronGeometry(0.65, 1),
+                        new THREE.MeshBasicMaterial({{ color: 0x10b981, wireframe: true }})
+                      );
+                      scene.add(core);
 
-                    const mesh = new THREE.Mesh(
-                      new THREE.SphereGeometry(s.size, 16, 16),
-                      new THREE.MeshBasicMaterial({{ color: s.color, wireframe: true }})
-                    );
-                    scene.add(mesh);
-                    return {{ mesh, r: s.r, speed: s.speed, angle: idx * 1.1 }};
-                  }});
+                      const specs = [
+                        {{ r: 1.5, speed: 0.015, color: 0x10b981, size: 0.22 }},
+                        {{ r: 2.0, speed: 0.012, color: 0x22d3ee, size: 0.20 }},
+                        {{ r: 2.5, speed: 0.010, color: 0xa78bfa, size: 0.18 }},
+                        {{ r: 3.0, speed: 0.008, color: 0xfbbf24, size: 0.20 }},
+                        {{ r: 3.5, speed: 0.006, color: 0xfb923c, size: 0.18 }},
+                        {{ r: 4.0, speed: 0.005, color: 0xf472b6, size: 0.19 }},
+                      ].slice(0, {len(available)});
 
-                  let mx = 0, my = 0;
-                  wrap.addEventListener("mousemove", (e) => {{
-                    const rect = wrap.getBoundingClientRect();
-                    mx = ((e.clientX - rect.left) / rect.width - 0.5) * 2.5;
-                    my = ((e.clientY - rect.top) / rect.height - 0.5) * 1.5;
-                  }});
+                      const planets = specs.map((s, idx) => {{
+                        const ring = new THREE.Mesh(
+                          new THREE.RingGeometry(s.r - 0.01, s.r + 0.01, 64),
+                          new THREE.MeshBasicMaterial({{ color: s.color, side: THREE.DoubleSide, transparent: true, opacity: 0.25 }})
+                        );
+                        ring.rotation.x = Math.PI / 2;
+                        scene.add(ring);
 
-                  function animate() {{
-                    requestAnimationFrame(animate);
-                    core.rotation.y += 0.01;
-                    core.rotation.x += 0.006;
-                    planets.forEach((p) => {{
-                      p.angle += p.speed;
-                      p.mesh.position.x = Math.cos(p.angle) * p.r;
-                      p.mesh.position.z = Math.sin(p.angle) * p.r;
-                      p.mesh.rotation.y += 0.02;
-                    }});
-                    camera.position.x += (mx - camera.position.x) * 0.05;
-                    camera.position.y += (2.2 - my - camera.position.y) * 0.05;
-                    camera.lookAt(0, 0, 0);
-                    renderer.render(scene, camera);
-                  }}
-                  animate();
-                }})();
-              </script>
-            </body>
-            </html>
-            """,
-            height=310,
-        )
+                        const mesh = new THREE.Mesh(
+                          new THREE.SphereGeometry(s.size, 16, 16),
+                          new THREE.MeshBasicMaterial({{ color: s.color, wireframe: true }})
+                        );
+                        scene.add(mesh);
+                        return {{ mesh, r: s.r, speed: s.speed, angle: idx * 1.1 }};
+                      }});
+
+                      let mx = 0, my = 0;
+                      wrap.addEventListener("mousemove", (e) => {{
+                        const rect = wrap.getBoundingClientRect();
+                        mx = ((e.clientX - rect.left) / rect.width - 0.5) * 2.5;
+                        my = ((e.clientY - rect.top) / rect.height - 0.5) * 1.5;
+                      }});
+
+                      function animate() {{
+                        requestAnimationFrame(animate);
+                        core.rotation.y += 0.01;
+                        core.rotation.x += 0.006;
+                        planets.forEach((p) => {{
+                          p.angle += p.speed;
+                          p.mesh.position.x = Math.cos(p.angle) * p.r;
+                          p.mesh.position.z = Math.sin(p.angle) * p.r;
+                          p.mesh.rotation.y += 0.02;
+                        }});
+                        camera.position.x += (mx - camera.position.x) * 0.05;
+                        camera.position.y += (2.2 - my - camera.position.y) * 0.05;
+                        camera.lookAt(0, 0, 0);
+                        renderer.render(scene, camera);
+                      }}
+                      animate();
+                    }})();
+                  </script>
+                </body>
+                </html>
+                """,
+                height=310,
+            )
 
     st.download_button(
-        label="⬇️ Download Full Report (.md)",
+        label="⬇️ Download Report (.md)",
         data=build_markdown_export(report),
         file_name=f"{report['topic'].lower().replace(' ', '_')}_report.md",
         mime="text/markdown",
@@ -908,18 +903,14 @@ with studio_tab:
             help="Upload a document to summarize and build a study kit from its contents.",
         )
 
-    if st.button("✨ Generate Learning Report", type="primary", use_container_width=True):
+    if st.button("✨ Get Basic Info", type="primary", use_container_width=True):
         if not topic and not uploaded_file:
             st.warning("Please enter a topic or upload a PDF/text file first.")
         else:
             active_model = get_model(model_choice)
 
-            def gen_sec(template, variables, model):
-                chain = PromptTemplate.from_template(template) | model | parser
-                return chain.invoke(variables)
-
             try:
-                with st.status("Generating your personalized learning studio...", expanded=True) as status:
+                with st.status("Generating basic info...", expanded=True) as status:
                     if uploaded_file is not None:
                         st.write("📄 Extracting text from uploaded file...")
                         context_text, source_label = extract_file_text(uploaded_file)
@@ -934,39 +925,14 @@ with studio_tab:
 
                     effective_focus = custom_focus.strip() or "General comprehensive overview"
 
-                    easy_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "5")) | active_model | parser
-                    medium_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "10")) | active_model | parser
-                    hard_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "15")) | active_model | parser
-
-                    quiz_branch = RunnableBranch(
-                        (lambda x: x["difficulty"] == "Hard", hard_chain),
-                        (lambda x: x["difficulty"] == "Medium", medium_chain),
-                        easy_chain,
-                    )
-
-                    st.write("⚡ Generating summary, quiz, flashcards, and project ideas in parallel...")
-                    wave1_chain = RunnableParallel(
-                        summary=PromptTemplate.from_template(summary_prompt) | active_model | parser,
-                        quiz=quiz_branch,
-                        flashcards=PromptTemplate.from_template(flashcard_prompt) | active_model | parser,
-                        projects=PromptTemplate.from_template(project_prompt) | active_model | parser,
-                    )
-                    wave1_results = wave1_chain.invoke(
+                    st.write("📝 Writing basic info & summary...")
+                    summary = (PromptTemplate.from_template(summary_prompt) | active_model | parser).invoke(
                         {
                             "topic": effective_topic,
                             "focus": effective_focus,
                             "context": context_text,
-                            "difficulty": difficulty_choice,
                         }
                     )
-                    summary = wave1_results["summary"]
-                    quiz_question = wave1_results["quiz"]
-
-                    st.write("🧠 Extracting key concepts...")
-                    key_concepts_seq = gen_sec(key_concept_prompt, {"topic": summary}, active_model)
-
-                    st.write("🗺️ Building learning roadmap...")
-                    roadmap = gen_sec(roadmap_prompt, {"topic": key_concepts_seq}, active_model)
 
                     new_report = {
                         "id": datetime.now().strftime("%Y%m%d%H%M%S%f"),
@@ -978,17 +944,18 @@ with studio_tab:
                         "model": model_choice,
                         "difficulty": difficulty_choice,
                         "summary": summary,
-                        "key_concepts": key_concepts_seq,
-                        "flashcards": wave1_results["flashcards"],
-                        "quiz": quiz_question,
-                        "roadmap": roadmap,
-                        "projects": wave1_results["projects"],
+                        "key_concepts": None,
+                        "flashcards": None,
+                        "quiz": None,
+                        "roadmap": None,
+                        "projects": None,
+                        "extras_declined": False,
                         "chat": [],
                     }
                     st.session_state.active_report = new_report
                     st.session_state.chat_messages = []
                     st.session_state.history.insert(0, new_report)
-                    status.update(label="✅ Learning Report Ready!", state="complete", expanded=False)
+                    status.update(label="✅ Basic Info Ready!", state="complete", expanded=False)
             except Exception as exc:
                 err_msg = str(exc)
                 if "RESOURCE_EXHAUSTED" in err_msg or "429" in err_msg:
@@ -1002,13 +969,84 @@ with studio_tab:
                         "Try switching to **Groq (Free)** in the sidebar."
                     )
                 else:
-                    st.error(f"Failed to generate report: {err_msg}")
+                    st.error(f"Failed to generate basic info: {err_msg}")
                 st.stop()
 
-    # Display active report & follow-up chat
+    # Display active report, optional extras prompt, & follow-up chat
     if st.session_state.active_report is not None:
+        active_rep = st.session_state.active_report
         st.markdown("---")
-        render_report(st.session_state.active_report, key_prefix="active")
+        render_report(active_rep, key_prefix="active")
+
+        missing_extras = [
+            (k, label)
+            for k, label in [
+                ("key_concepts", "🧠 Key Concepts"),
+                ("flashcards", "🃏 Flashcards"),
+                ("quiz", "📝 Quiz Questions"),
+                ("roadmap", "🗺️ Learning Roadmap"),
+                ("projects", "💡 Project Ideas"),
+            ]
+            if not active_rep.get(k)
+        ]
+
+        if missing_extras and not active_rep.get("extras_declined"):
+            st.markdown("---")
+            st.info("🤖 **Would you like me to generate additional study materials for this topic?**")
+            selected_extras = st.multiselect(
+                "Select what you need (or click 'No, Basic Info is Enough'):",
+                options=[label for _, label in missing_extras],
+                default=[],
+                key=f"extras_select_{active_rep['id']}",
+            )
+            b1, b2 = st.columns([1, 1])
+            with b1:
+                if st.button("✅ Yes, Create Selected", type="primary", use_container_width=True):
+                    if not selected_extras:
+                        st.warning("Please select at least one item above, or click 'No, Basic Info is Enough'.")
+                    else:
+                        active_model = get_model(model_choice)
+                        label_to_key = {label: k for k, label in missing_extras}
+                        chosen_keys = [label_to_key[lbl] for lbl in selected_extras]
+
+                        easy_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "5")) | active_model | parser
+                        medium_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "10")) | active_model | parser
+                        hard_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "15")) | active_model | parser
+                        quiz_branch = RunnableBranch(
+                            (lambda x: x["difficulty"] == "Hard", hard_chain),
+                            (lambda x: x["difficulty"] == "Medium", medium_chain),
+                            easy_chain,
+                        )
+
+                        chain_map = {}
+                        if "key_concepts" in chosen_keys:
+                            chain_map["key_concepts"] = PromptTemplate.from_template(key_concept_prompt) | active_model | parser
+                        if "flashcards" in chosen_keys:
+                            chain_map["flashcards"] = PromptTemplate.from_template(flashcard_prompt) | active_model | parser
+                        if "quiz" in chosen_keys:
+                            chain_map["quiz"] = quiz_branch
+                        if "roadmap" in chosen_keys:
+                            chain_map["roadmap"] = PromptTemplate.from_template(roadmap_prompt) | active_model | parser
+                        if "projects" in chosen_keys:
+                            chain_map["projects"] = PromptTemplate.from_template(project_prompt) | active_model | parser
+
+                        try:
+                            with st.spinner("Creating your selected study materials..."):
+                                extra_results = RunnableParallel(**chain_map).invoke(
+                                    {
+                                        "topic": active_rep["topic"],
+                                        "difficulty": active_rep["difficulty"],
+                                    }
+                                )
+                            for k, val in extra_results.items():
+                                active_rep[k] = val
+                            st.rerun()
+                        except Exception as exc:
+                            st.error(f"Failed to generate selected items: {exc}")
+            with b2:
+                if st.button("❌ No, Basic Info is Enough", use_container_width=True):
+                    active_rep["extras_declined"] = True
+                    st.rerun()
 
         st.markdown("---")
         st.subheader("💬 Ask Follow-up Questions about this Topic / Document")
