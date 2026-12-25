@@ -1,20 +1,93 @@
+import io
+import os
+from datetime import datetime
+from typing import TypedDict
+
+import requests
 import streamlit as st
-from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_groq import ChatGroq
-from langchain_openai import ChatOpenAI
-from langchain_huggingface import HuggingFaceEndpoint, ChatHuggingFace
+from bs4 import BeautifulSoup
+from dotenv import load_dotenv
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import PromptTemplate
-from langchain_core.runnables import RunnableParallel, RunnableBranch
-from dotenv import load_dotenv
-from typing import TypedDict
+from langchain_core.runnables import RunnableBranch, RunnableParallel
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_groq import ChatGroq
+from langchain_huggingface import ChatHuggingFace, HuggingFaceEndpoint
+from langchain_openai import ChatOpenAI
 from pydantic import BaseModel
-import requests
-from bs4 import BeautifulSoup
-import os
+from pypdf import PdfReader
+
+st.set_page_config(
+    page_title="AI Research & Learning Assistant",
+    page_icon="🎓",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
 
 load_dotenv()
 parser = StrOutputParser()
+
+# Custom CSS for modern graphical UI
+st.markdown(
+    """
+    <style>
+    .hero-banner {
+        background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 50%, #EC4899 100%);
+        padding: 2rem 2.2rem;
+        border-radius: 16px;
+        color: white;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 10px 25px rgba(79, 70, 229, 0.25);
+    }
+    .hero-banner h1 {
+        margin: 0 0 0.4rem 0;
+        font-size: 2.1rem;
+        font-weight: 800;
+        color: white;
+    }
+    .hero-banner p {
+        margin: 0;
+        font-size: 1.02rem;
+        opacity: 0.92;
+        color: #F3F4F6;
+    }
+    .badge-row {
+        margin-top: 0.9rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .badge {
+        background: rgba(255, 255, 255, 0.18);
+        backdrop-filter: blur(6px);
+        padding: 0.28rem 0.75rem;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: white;
+    }
+    .metric-card {
+        background: rgba(124, 58, 237, 0.08);
+        border: 1px solid rgba(124, 58, 237, 0.22);
+        border-radius: 12px;
+        padding: 0.9rem 1rem;
+        text-align: center;
+    }
+    .metric-label {
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        opacity: 0.75;
+        margin-bottom: 0.2rem;
+    }
+    .metric-value {
+        font-size: 1.15rem;
+        font-weight: 700;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 
 def get_secret(key: str, fallback_key: str | None = None) -> str | None:
@@ -37,10 +110,10 @@ class Learn(BaseModel):
     project_ideas: list[str]
     difficulty_choice: str
 
+
 class TopicInput(TypedDict):
     topic: str
     selected_model: str
-
 
 
 def scrape_topic(topic: str) -> str:
@@ -54,34 +127,77 @@ def scrape_topic(topic: str) -> str:
     soup = BeautifulSoup(response.text, "html.parser")
     paragraphs = soup.find_all("p")
     lines = [p.get_text().strip() for p in paragraphs if p.get_text().strip()]
-    return "\n".join(lines)[:3000]
+    return "\n".join(lines)[:4000]
 
 
+def extract_file_text(uploaded_file) -> tuple[str, str]:
+    """Extract text from an uploaded PDF, TXT, or Markdown file."""
+    filename = uploaded_file.name
+    lower_name = filename.lower()
+    if lower_name.endswith(".pdf"):
+        reader = PdfReader(io.BytesIO(uploaded_file.read()))
+        pages_text = [page.extract_text() or "" for page in reader.pages]
+        text = "\n".join(pages_text).strip()
+        return text[:10000], f"PDF ({len(reader.pages)} pages): {filename}"
+    raw_bytes = uploaded_file.read()
+    text = raw_bytes.decode("utf-8", errors="ignore").strip()
+    return text[:10000], f"File: {filename}"
 
-summary_prompt = "You are an expert educator.\n Summarize the following topic: \n {topic} \n Reference: \n {context} \n Include: \n - Summary \n - Important Concepts"
 
-key_concept_prompt = "You are an expert educator. \n List the key concepts for: \n {topic} \n Include: \n - Concept Name \n - Brief Explanation"
+summary_prompt = (
+    "You are an expert educator.\n"
+    "Summarize the following topic/material: \n{topic}\n"
+    "User Focus (if any): {focus}\n"
+    "Reference Content:\n{context}\n"
+    "Include:\n- Clear Executive Summary\n- Important Concepts\n- Key Takeaways"
+)
+key_concept_prompt = (
+    "You are an expert educator.\n"
+    "List the key concepts for:\n{topic}\n"
+    "Include:\n- Concept Name\n- Brief Explanation"
+)
+quiz_prompt_base = (
+    "You are an expert educator.\n"
+    "Generate {num} quiz questions for:\n{topic}\n"
+    "Include multiple choice options and correct answers."
+)
+flashcard_prompt = (
+    "You are an expert educator.\n"
+    "Create 5 flashcards for:\n{topic}\n"
+    "Each with Front: Term and Back: Definition."
+)
+roadmap_prompt = (
+    "You are an expert educator.\n"
+    "Generate a learning roadmap for:\n{topic}\n"
+    "Include step-by-step learning path."
+)
+project_prompt = (
+    "You are an expert educator.\n"
+    "Suggest 5 project ideas for:\n{topic}\n"
+    "Each with title, description and key skills."
+)
 
-quiz_prompt_base = "You are an expert educator.\n Generate {num} quiz questions for: \n {topic} \n Include multiple choice options and correct answers."
 
-flashcard_prompt = "You are an expert educator.\n Create 5 flashcards for: \n {topic} \n Each with Front: Term and Back: Definition."
+# Session state initialization
+if "history" not in st.session_state:
+    st.session_state.history = []
+if "active_report" not in st.session_state:
+    st.session_state.active_report = None
+if "chat_messages" not in st.session_state:
+    st.session_state.chat_messages = []
 
-roadmap_prompt = "You are an expert educator.\n Generate a learning roadmap for: \n {topic} \n Include step by step learning path."
 
-project_prompt = "You are an expert educator.\n Suggest 5 project ideas for: \n {topic} \n Each with title, description and key skills."
-
-
-
-st.sidebar.title("Setting")
+# Sidebar controls
+st.sidebar.markdown("## ⚙️ Studio Settings")
 model_choice = st.sidebar.selectbox(
-    "Select Model",
+    "Select AI Model",
     ["Groq (Free)", "Google Gemini", "Hugging Face", "OpenAI"],
     index=0,
 )
-difficulty_choice = st.sidebar.selectbox("Select Quiz Difficulty", ["Easy", "Medium", "Hard"])
+difficulty_choice = st.sidebar.selectbox("Quiz Difficulty", ["Easy", "Medium", "Hard"])
 
 st.sidebar.markdown("---")
-st.sidebar.subheader("API Keys (Optional)")
+st.sidebar.subheader("🔑 API Keys (Optional)")
 user_hf_token = st.sidebar.text_input(
     "Hugging Face Token",
     type="password",
@@ -91,6 +207,12 @@ user_openai_key = st.sidebar.text_input(
     "OpenAI API Key",
     type="password",
     help="Optional: paste your own OpenAI API key.",
+)
+
+st.sidebar.markdown("---")
+st.sidebar.info(
+    f"🕒 **Saved Sessions:** {len(st.session_state.history)}\n\n"
+    "Switch to the **Recent Chats** tab anytime to revisit previous reports and Q&A."
 )
 
 
@@ -129,88 +251,297 @@ def get_model(choice: str):
     )
 
 
-st.title("Research")
-topic = st.text_input("Enter your Topic")
+def build_markdown_export(report: dict) -> str:
+    return (
+        f"# Research & Learning Report: {report['topic']}\n"
+        f"- **Generated:** {report['timestamp']}\n"
+        f"- **Source:** {report['source']}\n"
+        f"- **Model:** {report['model']}\n"
+        f"- **Quiz Difficulty:** {report['difficulty']}\n\n"
+        f"## Summary\n{report['summary']}\n\n"
+        f"## Key Concepts\n{report['key_concepts']}\n\n"
+        f"## Flashcards\n{report['flashcards']}\n\n"
+        f"## Quiz Questions\n{report['quiz']}\n\n"
+        f"## Learning Roadmap\n{report['roadmap']}\n\n"
+        f"## Project Ideas\n{report['projects']}\n"
+    )
 
-if st.button("Generate Report"):
-    if not topic:
-        st.warning("Please enter a topic first")
+
+def render_report(report: dict, key_prefix: str = "active") -> None:
+    """Render metrics, tabbed learning sections, visual chart, and markdown download."""
+    c1, c2, c3, c4 = st.columns(4)
+    with c1:
+        st.markdown(
+            f"<div class='metric-card'><div class='metric-label'>Topic</div>"
+            f"<div class='metric-value'>{report['topic'][:28]}</div></div>",
+            unsafe_allow_html=True,
+        )
+    with c2:
+        st.markdown(
+            f"<div class='metric-card'><div class='metric-label'>Source</div>"
+            f"<div class='metric-value'>{report['source'][:26]}</div></div>",
+            unsafe_allow_html=True,
+        )
+    with c3:
+        st.markdown(
+            f"<div class='metric-card'><div class='metric-label'>Model</div>"
+            f"<div class='metric-value'>{report['model']}</div></div>",
+            unsafe_allow_html=True,
+        )
+    with c4:
+        st.markdown(
+            f"<div class='metric-card'><div class='metric-label'>Quiz Level</div>"
+            f"<div class='metric-value'>{report['difficulty']}</div></div>",
+            unsafe_allow_html=True,
+        )
+
+    st.write("")
+    tabs = st.tabs(
+        [
+            "📄 Summary",
+            "🧠 Key Concepts",
+            "🃏 Flashcards",
+            "📝 Quiz",
+            "🗺️ Roadmap",
+            "💡 Project Ideas",
+            "📊 Visual Overview",
+        ]
+    )
+    with tabs[0]:
+        st.markdown(report["summary"])
+    with tabs[1]:
+        st.markdown(report["key_concepts"])
+    with tabs[2]:
+        st.markdown(report["flashcards"])
+    with tabs[3]:
+        st.markdown(report["quiz"])
+    with tabs[4]:
+        st.markdown(report["roadmap"])
+    with tabs[5]:
+        st.markdown(report["projects"])
+    with tabs[6]:
+        st.subheader("Study Content Breakdown (Word Count per Section)")
+        word_counts = {
+            "Summary": len(report["summary"].split()),
+            "Key Concepts": len(report["key_concepts"].split()),
+            "Flashcards": len(report["flashcards"].split()),
+            "Quiz": len(report["quiz"].split()),
+            "Roadmap": len(report["roadmap"].split()),
+            "Project Ideas": len(report["projects"].split()),
+        }
+        st.bar_chart(word_counts)
+        total_words = sum(word_counts.values())
+        est_minutes = max(1, round(total_words / 180))
+        st.caption(f"Total generated study material: **{total_words} words** (~{est_minutes} min read).")
+
+    st.download_button(
+        label="⬇️ Download Full Report (.md)",
+        data=build_markdown_export(report),
+        file_name=f"{report['topic'].lower().replace(' ', '_')}_report.md",
+        mime="text/markdown",
+        key=f"download_{key_prefix}",
+    )
+
+
+# Hero Banner
+st.markdown(
+    """
+    <div class="hero-banner">
+        <h1>🎓 AI Research & Learning Assistant</h1>
+        <p>Turn any topic, PDF, or document into structured summaries, flashcards, quizzes, roadmaps, and project ideas.</p>
+        <div class="badge-row">
+            <span class="badge">📄 PDF & File Summarizer</span>
+            <span class="badge">⚡ Parallel AI Generation</span>
+            <span class="badge">💬 Follow-up Q&amp;A Chat</span>
+            <span class="badge">🕒 Recent Chats History</span>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+studio_tab, history_tab = st.tabs(["🚀 Research Studio", f"🕒 Recent Chats ({len(st.session_state.history)})"])
+
+with studio_tab:
+    col_left, col_right = st.columns([2, 1])
+    with col_left:
+        topic = st.text_input(
+            "Enter a Research Topic",
+            placeholder="e.g., Quantum Computing, Transformer Architecture, Neural Networks...",
+        )
+        custom_focus = st.text_input(
+            "Custom Instruction / Focus (Optional)",
+            placeholder="e.g., Summarize for a beginner, focus on practical applications, highlight formulas...",
+        )
+    with col_right:
+        uploaded_file = st.file_uploader(
+            "Upload PDF, TXT, or MD (Optional)",
+            type=["pdf", "txt", "md"],
+            help="Upload a document to summarize and build a study kit from its contents.",
+        )
+
+    if st.button("✨ Generate Learning Report", type="primary", use_container_width=True):
+        if not topic and not uploaded_file:
+            st.warning("Please enter a topic or upload a PDF/text file first.")
+        else:
+            active_model = get_model(model_choice)
+
+            def gen_sec(template, variables, model):
+                chain = PromptTemplate.from_template(template) | model | parser
+                return chain.invoke(variables)
+
+            try:
+                with st.status("Generating your personalized learning studio...", expanded=True) as status:
+                    if uploaded_file is not None:
+                        st.write("📄 Extracting text from uploaded file...")
+                        context_text, source_label = extract_file_text(uploaded_file)
+                        effective_topic = topic.strip() or uploaded_file.name.rsplit(".", 1)[0]
+                        if not context_text:
+                            st.warning("Could not extract readable text from the uploaded file. Using topic name instead.")
+                    else:
+                        st.write("🌐 Fetching Wikipedia reference...")
+                        effective_topic = topic.strip()
+                        context_text = scrape_topic(effective_topic)
+                        source_label = "Wikipedia" if context_text else "AI Knowledge"
+
+                    effective_focus = custom_focus.strip() or "General comprehensive overview"
+
+                    easy_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "5")) | active_model | parser
+                    medium_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "10")) | active_model | parser
+                    hard_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "15")) | active_model | parser
+
+                    quiz_branch = RunnableBranch(
+                        (lambda x: x["difficulty"] == "Hard", hard_chain),
+                        (lambda x: x["difficulty"] == "Medium", medium_chain),
+                        easy_chain,
+                    )
+
+                    st.write("⚡ Generating summary, quiz, flashcards, and project ideas in parallel...")
+                    wave1_chain = RunnableParallel(
+                        summary=PromptTemplate.from_template(summary_prompt) | active_model | parser,
+                        quiz=quiz_branch,
+                        flashcards=PromptTemplate.from_template(flashcard_prompt) | active_model | parser,
+                        projects=PromptTemplate.from_template(project_prompt) | active_model | parser,
+                    )
+                    wave1_results = wave1_chain.invoke(
+                        {
+                            "topic": effective_topic,
+                            "focus": effective_focus,
+                            "context": context_text,
+                            "difficulty": difficulty_choice,
+                        }
+                    )
+                    summary = wave1_results["summary"]
+                    quiz_question = wave1_results["quiz"]
+
+                    st.write("🧠 Extracting key concepts...")
+                    key_concepts_seq = gen_sec(key_concept_prompt, {"topic": summary}, active_model)
+
+                    st.write("🗺️ Building learning roadmap...")
+                    roadmap = gen_sec(roadmap_prompt, {"topic": key_concepts_seq}, active_model)
+
+                    new_report = {
+                        "id": datetime.now().strftime("%Y%m%d%H%M%S%f"),
+                        "timestamp": datetime.now().strftime("%b %d, %Y %I:%M %p"),
+                        "topic": effective_topic,
+                        "focus": effective_focus,
+                        "source": source_label,
+                        "context": context_text[:4000],
+                        "model": model_choice,
+                        "difficulty": difficulty_choice,
+                        "summary": summary,
+                        "key_concepts": key_concepts_seq,
+                        "flashcards": wave1_results["flashcards"],
+                        "quiz": quiz_question,
+                        "roadmap": roadmap,
+                        "projects": wave1_results["projects"],
+                        "chat": [],
+                    }
+                    st.session_state.active_report = new_report
+                    st.session_state.chat_messages = []
+                    st.session_state.history.insert(0, new_report)
+                    status.update(label="✅ Learning Report Ready!", state="complete", expanded=False)
+            except Exception as exc:
+                err_msg = str(exc)
+                if "RESOURCE_EXHAUSTED" in err_msg or "429" in err_msg:
+                    st.error(
+                        "API quota exhausted for the selected model. "
+                        "Try switching to **Groq (Free)** in the sidebar."
+                    )
+                elif "402" in err_msg or "Payment Required" in err_msg:
+                    st.error(
+                        "Free inference credits are exhausted. "
+                        "Try switching to **Groq (Free)** in the sidebar."
+                    )
+                else:
+                    st.error(f"Failed to generate report: {err_msg}")
+                st.stop()
+
+    # Display active report & follow-up chat
+    if st.session_state.active_report is not None:
+        st.markdown("---")
+        render_report(st.session_state.active_report, key_prefix="active")
+
+        st.markdown("---")
+        st.subheader("💬 Ask Follow-up Questions about this Topic / Document")
+        for msg in st.session_state.chat_messages:
+            with st.chat_message(msg["role"]):
+                st.markdown(msg["content"])
+
+        follow_up = st.chat_input("Ask a question about the summary, PDF, or concepts...")
+        if follow_up:
+            st.session_state.chat_messages.append({"role": "user", "content": follow_up})
+            with st.chat_message("user"):
+                st.markdown(follow_up)
+
+            with st.chat_message("assistant"):
+                with st.spinner("Thinking..."):
+                    active_model = get_model(model_choice)
+                    qa_prompt = PromptTemplate.from_template(
+                        "You are a helpful research and learning assistant.\n"
+                        "Topic: {topic}\n"
+                        "Reference Material:\n{context}\n\n"
+                        "Summary:\n{summary}\n\n"
+                        "User Question: {question}\n"
+                        "Provide a clear, accurate, and concise answer."
+                    )
+                    answer = (qa_prompt | active_model | parser).invoke(
+                        {
+                            "topic": st.session_state.active_report["topic"],
+                            "context": st.session_state.active_report.get("context", ""),
+                            "summary": st.session_state.active_report["summary"],
+                            "question": follow_up,
+                        }
+                    )
+                    st.markdown(answer)
+            st.session_state.chat_messages.append({"role": "assistant", "content": answer})
+            st.session_state.active_report["chat"] = list(st.session_state.chat_messages)
+
+with history_tab:
+    st.subheader("🕒 Recent Chats & Generated Reports")
+    if not st.session_state.history:
+        st.info("No recent chats yet. Generate a report in the **Research Studio** tab to see your history here!")
     else:
-        active_model = get_model(model_choice)
+        if st.button("🗑️ Clear Recent History"):
+            st.session_state.history = []
+            st.session_state.active_report = None
+            st.session_state.chat_messages = []
+            st.rerun()
 
-        def gen_sec(template, variables, model):
-            chain = PromptTemplate.from_template(template) | model | parser
-            return chain.invoke(variables)
-
-        try:
-            with st.status("Generating research report...", expanded=True) as status:
-                st.write("Fetching topic reference...")
-                scraped_text = scrape_topic(topic)
-
-                easy_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "5")) | active_model | parser
-                medium_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "10")) | active_model | parser
-                hard_chain = PromptTemplate.from_template(quiz_prompt_base.replace("{num}", "15")) | active_model | parser
-
-                quiz_branch = RunnableBranch(
-                    (lambda x: x["difficulty"] == "Hard", hard_chain),
-                    (lambda x: x["difficulty"] == "Medium", medium_chain),
-                    easy_chain,
-                )
-
-                st.write("Generating summary, quiz, flashcards, and project ideas in parallel...")
-                wave1_chain = RunnableParallel(
-                    summary=PromptTemplate.from_template(summary_prompt) | active_model | parser,
-                    quiz=quiz_branch,
-                    flashcards=PromptTemplate.from_template(flashcard_prompt) | active_model | parser,
-                    projects=PromptTemplate.from_template(project_prompt) | active_model | parser,
-                )
-                wave1_results = wave1_chain.invoke(
-                    {"topic": topic, "context": scraped_text, "difficulty": difficulty_choice}
-                )
-                summary = wave1_results["summary"]
-                quiz_question = wave1_results["quiz"]
-
-                st.write("Extracting key concepts...")
-                key_concepts_seq = gen_sec(key_concept_prompt, {"topic": summary}, active_model)
-
-                st.write("Building learning roadmap...")
-                roadmap = gen_sec(roadmap_prompt, {"topic": key_concepts_seq}, active_model)
-
-                parallel_results = {
-                    "flashcards": wave1_results["flashcards"],
-                    "projects": wave1_results["projects"],
-                }
-                status.update(label="Report generated!", state="complete", expanded=False)
-        except Exception as exc:
-            err_msg = str(exc)
-            if "RESOURCE_EXHAUSTED" in err_msg or "429" in err_msg:
-                st.error(
-                    "API quota exhausted for the selected model. "
-                    "Try switching to **Groq (Free)** in the sidebar — it has generous free limits."
-                )
-            elif "402" in err_msg or "Payment Required" in err_msg:
-                st.error(
-                    "Free inference credits are exhausted. "
-                    "Try switching to **Groq (Free)** in the sidebar."
-                )
-            else:
-                st.error(f"Failed to generate report: {err_msg}")
-            st.stop()
-
-        with st.expander("Summary"):
-            st.write(summary)
-
-        with st.expander("Key Concept"):
-            st.write(key_concepts_seq)
-
-        with st.expander("Flashcard"):
-            st.write(parallel_results["flashcards"])
-
-        with st.expander("Quiz Question"):
-            st.write(quiz_question)
-
-        with st.expander("Roadmap"):
-            st.write(roadmap)
-
-        with st.expander("Project Ideas"):
-            st.write(parallel_results["projects"])
+        for idx, item in enumerate(st.session_state.history):
+            chat_count = len(item.get("chat", [])) // 2
+            header = (
+                f"📌 **{item['topic']}** — {item['source']} • {item['model']} "
+                f"• {item['timestamp']} ({chat_count} follow-up Q&As)"
+            )
+            with st.expander(header, expanded=(idx == 0)):
+                if st.button("🔄 Load into Research Studio", key=f"load_{item['id']}"):
+                    st.session_state.active_report = item
+                    st.session_state.chat_messages = list(item.get("chat", []))
+                    st.success(f"Loaded **{item['topic']}** into Research Studio! Switch to the Research Studio tab.")
+                render_report(item, key_prefix=f"hist_{item['id']}")
+                if item.get("chat"):
+                    st.markdown("#### 💬 Follow-up Q&A History")
+                    for msg in item["chat"]:
+                        with st.chat_message(msg["role"]):
+                            st.markdown(msg["content"])

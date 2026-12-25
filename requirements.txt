@@ -1,6 +1,9 @@
 #web app
 streamlit
 
+#document parsing
+pypdf
+
 #web scraping
 requests
 beautifulsoup4
